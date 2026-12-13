@@ -51,7 +51,7 @@ TODO: fill in once the directory layout is settled (e.g. `src/`, `tests/`, `docs
 - One PR covers one topic. Do not mix refactoring with a new feature.
 - Architectural decisions are recorded as **ADRs** in `docs/adr/` (short: context, decision, consequences).
 - Code and knowledge belong in the repository, not only in someone's head.
-
+- Deliver a good fix
 ## Code conventions
 
 - Python 3.12, type annotations in new code.
@@ -75,3 +75,5 @@ The full list of columns and types lives in the validator code, which is the sou
 - Do not run commands that **move real hardware** (arm, base, servos) without explicit approval from a human. When working with the robot, the E-stop and the marked work zone apply.
 - Do not use `git push --force` on `main` or on other people's branches.
 - Do not invent facts about the project. If you do not know something, ask or leave a TODO.
+- Do not overengineer
+- Do not overtest
