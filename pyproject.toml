@@ -1,0 +1,29 @@
+[project]
+name = "so101-project"
+version = "0.1.0"
+description = "SO-101 Mecanum (VLA on wheels): comparing ACT, SmolVLA and π0.5 policies on the SO-101 arm and a Mecanum mobile base."
+readme = "README.md"
+
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
