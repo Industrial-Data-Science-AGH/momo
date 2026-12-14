@@ -14,7 +14,8 @@ Points that matter for this decision:
 
 - **Hardware access.** The SO-101 arm (USB serial) and the cameras must be reachable by the code that controls the robot. This works in containers only with extra configuration (device passthrough, GPU toolkit), and on macOS, where Docker runs inside a virtual machine, USB and GPU passthrough is practically unavailable.
 - **Python environment.** Every team member already configured `uv`. With a committed `uv.lock`, Python dependencies are the same for everyone.
-- **ROS 2.** Jazzy officially supports Ubuntu 24.04 only, so it is the one part where a container could really help on other systems.
+- **ROS 2.** Ubuntu 24.04 is the main supported platform for Jazzy; other systems are supported less well or not at all, so this is the one part where a container could really help on other systems.
+- **WSL2.** On Windows with WSL2, USB devices are not visible inside WSL2 by default and must be attached with extra tooling (e.g. usbipd-win), with or without Docker.
 - **CI.** Linting and tests (ruff, pytest) run on standard GitHub Actions runners and do not need a custom image.
 
 ## Decision

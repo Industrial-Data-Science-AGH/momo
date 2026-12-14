@@ -1,4 +1,3 @@
-
 # AGENTS.md
 
 Instructions for AI agents (Claude Code, Codex, etc.) working in this repository.
@@ -21,11 +20,11 @@ Files such as `trials.parquet` describe the trials performed on the robot.
 ## Tech stack
 
 - Python managed with **uv** (`pyproject.toml` + `uv.lock`; the lockfile is committed).
-- **LeRobot** and **PyTorch** (exact versions come from `uv.lock`; do not change them without agreement).
+- **LeRobot** and **PyTorch** (not added as dependencies yet; once added, exact versions come from `uv.lock` and must not be changed without agreement).
 - **ROS 2 Jazzy** (Ubuntu 24.04) for the Mecanum base and Nav2. It lives outside the `uv` environment.
 - Data validation: **Pydantic**.
 - Code quality: **ruff** (lint and format), **pytest**, **pre-commit**.
-- Docker is **not used** for now (the decision should be recorded in an ADR).
+- Docker is **not used** for now (see [ADR 0001](docs/adr/0001-no-docker-for-now.md)).
 
 ## Commands
 
@@ -41,7 +40,10 @@ Run lint and tests before finishing your work. Do not leave code that fails the 
 
 ## Repository layout
 
-TODO: fill in once the directory layout is settled (e.g. `src/`, `tests/`, `docs/`, `docs/adr/`).
+- `src/so101_project/`: the Python package.
+- `tests/`: pytest tests.
+- `docs/adr/`: Architecture Decision Records.
+- `.github/workflows/`: CI (pre-commit checks and pytest).
 
 ## Working rules
 
@@ -51,7 +53,8 @@ TODO: fill in once the directory layout is settled (e.g. `src/`, `tests/`, `docs
 - One PR covers one topic. Do not mix refactoring with a new feature.
 - Architectural decisions are recorded as **ADRs** in `docs/adr/` (short: context, decision, consequences).
 - Code and knowledge belong in the repository, not only in someone's head.
-- Deliver a good fix
+- Fix the root cause, not the symptom. If a workaround is unavoidable, explain why in a comment.
+
 ## Code conventions
 
 - Python 3.12, type annotations in new code.
@@ -75,5 +78,5 @@ The full list of columns and types lives in the validator code, which is the sou
 - Do not run commands that **move real hardware** (arm, base, servos) without explicit approval from a human. When working with the robot, the E-stop and the marked work zone apply.
 - Do not use `git push --force` on `main` or on other people's branches.
 - Do not invent facts about the project. If you do not know something, ask or leave a TODO.
-- Do not overengineer
-- Do not overtest
+- Do not overengineer: solve the current problem, without speculative abstractions or options nobody asked for.
+- Do not overtest: keep tests focused on behaviour and do not write tests for trivial code.
