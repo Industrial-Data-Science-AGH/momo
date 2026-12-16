@@ -12,13 +12,15 @@ To jeden samodzielny komponent: URDF, TF, STEP, STL i opis. Nic w projekcie od n
 | Ścieżka | Zawartość |
 |---|---|
 | `docs/propozycja.pdf` | wszystko, co warto wiedzieć: decyzje, porównanie, zakupy, TF, firmware, ryzyka |
-| `STORY.md` | story z kryteriami i krokami, do wklejenia na tablicę |
+| `STORY.md` | story z kryteriami, krokami i listą poprawek |
+| `SIM.md` | punkt startowy dla zespołu symulacji |
 | `cad/step/`, `cad/stl/` | 29 części w skali 27/32, w milimetrach |
 | `cad/robotic_arm_scaled_assembly.step` | złożenie (bez dłoni) |
 | `cad/PARTS.md` | co w której części jest poprawione, a co trzeba przerysować |
 | `urdf/` | xacro ramienia i `demo/` z uproszczoną bazą oraz LiDAR-em |
 | `urdf/generated/` | gotowe pliki `.urdf` |
-| `launch/tf.launch.py` | publikuje TF |
+| `launch/tf.launch.py` | publikuje TF, także bez sprzętu |
+| `launch/sim.launch.py` | TF i URDF dla symulatora |
 | `tools/` | skrypty, które odtwarzają siatki i pliki CAD z oryginału |
 
 ## TF w ROS 2 Jazzy
@@ -30,6 +32,7 @@ source install/setup.bash
 ros2 launch robotic_arm_scaled tf.launch.py                        # samo ramię, w ruchu
 ros2 launch robotic_arm_scaled tf.launch.py with_base:=true rviz:=true
 ros2 launch robotic_arm_scaled tf.launch.py demo:=false            # prawdziwy robot
+ros2 launch robotic_arm_scaled sim.launch.py                       # pod symulator, patrz SIM.md
 ros2 run tf2_ros tf2_echo arm_base_link arm_tcp
 ```
 

@@ -7,7 +7,9 @@
   Propozycja: ramię z katedry w skali 27/32.
     (bez argumentów)                         samo ramię, stoi w układzie "world"
     with_base:=true                          ramię na uproszczonej bazie, z LiDAR-em
+    with_base:=true planar_base:=true        jw., baza jeździ po podłodze (przeguby x, y, yaw)
     arm_scale:=1.0 arm_drives:=original      oryginał 1:1 do porównania
+    mujoco:=true mesh_root:=../..            plik do MuJoCo, patrz SIM.md
 
   Użycie w innym URDF: dołącz urdf/arm.xacro i wywołaj
     <xacro:scaled_arm parent="..." scale="0.84375" drives="small"><origin .../></xacro:scaled_arm>
@@ -413,7 +415,12 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_left_finger.stl" scale="0.84375 0.84375 0.84375"/>
+        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_left_finger_1.stl" scale="0.84375 0.84375 0.84375"/>
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_left_finger_2.stl" scale="0.84375 0.84375 0.84375"/>
       </geometry>
     </collision>
   </link>
@@ -431,7 +438,12 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_right_finger.stl" scale="0.84375 0.84375 0.84375"/>
+        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_right_finger_1.stl" scale="0.84375 0.84375 0.84375"/>
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="package://robotic_arm_scaled/meshes/arm/collision/gripper_right_finger_2.stl" scale="0.84375 0.84375 0.84375"/>
       </geometry>
     </collision>
   </link>

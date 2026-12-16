@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+  Baza jako trzy przeguby: x, y i yaw względem układu odom.
+  Do symulacji bez modelowania rolek kół Mecanum. Na prawdziwym robocie
+  odom -> base_footprint publikuje odometria, więc tam tego nie włączamy.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="planar_base" params="child">
+    <xacro:macro name="planar_link" params="name">
+      <link name="${name}">
+        <!-- Symboliczna masa, bo silniki fizyki nie przyjmują ruchomych ciał bez masy. -->
+        <inertial>
+          <mass value="0.01"/>
+          <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+        </inertial>
+      </link>
+    </xacro:macro>
+    <link name="odom"/>
+    <xacro:planar_link name="base_x_link"/>
+    <xacro:planar_link name="base_y_link"/>
+    <joint name="base_x_joint" type="prismatic">
+      <parent link="odom"/>
+      <child link="base_x_link"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-10" upper="10" effort="50" velocity="0.5"/>
+    </joint>
+    <joint name="base_y_joint" type="prismatic">
+      <parent link="base_x_link"/>
+      <child link="base_y_link"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-10" upper="10" effort="50" velocity="0.5"/>
+    </joint>
+    <joint name="base_yaw_joint" type="continuous">
+      <parent link="base_y_link"/>
+      <child link="${child}"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="20" velocity="1.0"/>
+    </joint>
+  </xacro:macro>
+</robot>

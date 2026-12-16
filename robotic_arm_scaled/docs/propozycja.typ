@@ -163,7 +163,9 @@ float steps_per_deg[5] = {-60.0f*2, 248.64f*2, -60.0f*2, 8.8889f*2, 30.0f*2};
 ```
 
 == Symulacja
-Zadanie symulacyjne zakłada scenę w MuJoCo z bazą na przegubach x, y i yaw, chwytanie przez mink i eksport do LeRobotDataset. Ten URDF wczytuje się w MuJoCo, więc może zastąpić model SO-101.
+Zadanie symulacyjne zakłada scenę w MuJoCo z bazą na przegubach x, y i yaw, chwytanie przez mink i eksport do LeRobotDataset.
+Katalog zawiera na to punkt startowy: model `mujoco_arm_on_base.urdf` z tymi przegubami oraz `sim.launch.py`.
+Symulator publikuje tylko `/clock` i `/joint_states`, a launcher dokłada `/tf` i `/robot_description`. Scena, siłowniki, kamera i chwytanie należą do zespołu symulacji. Szczegóły są w `SIM.md`.
 
 = LiDAR i bezpieczeństwo
 #figure(image("img/lidar_widocznosc.png", width: 92%), caption: [Symulacja promieni w 120 pozach pracy ramienia. Przerywany okrąg to zasięg ramienia.])
@@ -197,7 +199,7 @@ LiDAR pomoże ustawić bazę względem nóg stołu przed chwytem i zatrzymać ra
   [5], [Wydruk i montaż], [ramię bazuje się i podnosi 100 g na pełnym wysięgu],
   [6], [Baza], [ramię, LiDAR i zasilanie na bazie, próba przewrócenia zaliczona],
 )
-Jeśli krok 2 się nie uda, zostaje ramię 1:1 na stole i nie tracimy czasu na wydruk. Kroki 1 i 4 przydadzą się w każdym wariancie.
+Jeśli krok 2 się nie uda, zostaje ramię 1:1 na stole i nie tracimy czasu na wydruk. Kroki 1 i 4 przydadzą się w każdym wariancie. Symulacja może ruszyć od razu. Pełna lista poprawek do odhaczania jest w `STORY.md`.
 
 == Czego jeszcze nie wiemy
 - Jaki moment wytrzyma przekładnia 5,18:1 (karta katalogowa do sprawdzenia).

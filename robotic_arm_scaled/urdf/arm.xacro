@@ -49,12 +49,21 @@
         <inertia ixx="${i[0]*k}" ixy="${i[1]*k}" ixz="${i[2]*k}" iyy="${i[3]*k}" iyz="${i[4]*k}" izz="${i[5]*k}"/>
       </inertial>
       <visual>
-        <geometry><mesh filename="package://robotic_arm_scaled/meshes/arm/visual/${name}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+        <geometry><mesh filename="$(arg mesh_root)/meshes/arm/visual/${name}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
         <material name="${color}"/>
       </visual>
-      <collision>
-        <geometry><mesh filename="package://robotic_arm_scaled/meshes/arm/collision/${name}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
-      </collision>
+      <xacro:macro name="arm_collision" params="suffix">
+        <collision>
+          <geometry><mesh filename="$(arg mesh_root)/meshes/arm/collision/${name}${suffix}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+        </collision>
+      </xacro:macro>
+      <xacro:if value="${'finger' in name}">
+        <xacro:arm_collision suffix="_1"/>
+        <xacro:arm_collision suffix="_2"/>
+      </xacro:if>
+      <xacro:unless value="${'finger' in name}">
+        <xacro:arm_collision suffix=""/>
+      </xacro:unless>
     </link>
   </xacro:macro>
 
