@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!--
+  Propozycja: ramię z katedry w skali 27/32.
+    (bez argumentów)                         samo ramię, stoi w układzie "world"
+    with_base:=true                          ramię na uproszczonej bazie, z LiDAR-em
+    arm_scale:=1.0 arm_drives:=original      oryginał 1:1 do porównania
+
+  Użycie w innym URDF: dołącz urdf/arm.xacro i wywołaj
+    <xacro:scaled_arm parent="..." scale="0.84375" drives="small"><origin .../></xacro:scaled_arm>
+-->
+<robot name="robotic_arm_scaled" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="arm_scale" default="0.84375"/>
+  <xacro:arg name="arm_drives" default="small"/>
+  <xacro:arg name="with_base" default="false"/>
+  <!-- Oś obrotu ramienia względem środka bazy i grubość płyty montażowej. -->
+  <xacro:arg name="arm_x" default="0.030"/>
+  <xacro:arg name="arm_riser" default="0.005"/>
+  <!-- Środek LiDAR-a i wysokość jego płytki nad podłogą. -->
+  <xacro:arg name="lidar_x" default="0.1925"/>
+  <xacro:arg name="lidar_z" default="0.195"/>
+
+  <material name="arm_green"><color rgba="0.35 0.75 0.20 1"/></material>
+  <material name="arm_black"><color rgba="0.12 0.12 0.13 1"/></material>
+  <material name="motor"><color rgba="0.55 0.57 0.60 1"/></material>
+  <material name="base_black"><color rgba="0.20 0.20 0.22 1"/></material>
+  <material name="wheel_yellow"><color rgba="0.95 0.70 0.05 1"/></material>
+  <material name="lidar_red"><color rgba="0.80 0.15 0.10 1"/></material>
+
+  <xacro:include filename="$(find robotic_arm_scaled)/urdf/arm.xacro"/>
+  <xacro:property name="scale" value="$(arg arm_scale)"/>
+
+  <xacro:if value="$(arg with_base)">
+    <xacro:include filename="$(find robotic_arm_scaled)/urdf/demo/base.xacro"/>
+    <xacro:include filename="$(find robotic_arm_scaled)/urdf/demo/lidar.xacro"/>
+    <xacro:momo_base/>
+    <xacro:momo_lidar parent="base_link" x="$(arg lidar_x)" z_plate="${$(arg lidar_z) - b_wheel_r}" z_deck="${b_front_h - b_wheel_r}"/>
+    <xacro:scaled_arm parent="base_link" scale="${scale}" drives="$(arg arm_drives)">
+      <origin xyz="$(arg arm_x) 0 ${b_height + $(arg arm_riser) - b_wheel_r}"/>
+    </xacro:scaled_arm>
+  </xacro:if>
+  <xacro:unless value="$(arg with_base)">
+    <link name="world"/>
+    <xacro:scaled_arm parent="world" scale="${scale}" drives="$(arg arm_drives)">
+      <origin xyz="0 0 0"/>
+    </xacro:scaled_arm>
+  </xacro:unless>
+</robot>
