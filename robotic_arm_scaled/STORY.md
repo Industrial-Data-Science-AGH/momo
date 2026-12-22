@@ -37,16 +37,16 @@ Kroki 1 i 4 przydadzą się w każdym wariancie. URDF może od razu trafić do s
 - [ ] Wpisać wyniki do `urdf/arm.xacro`, `urdf/demo/base.xacro` i `urdf/demo/lidar.xacro`.
 
 ### 2. Próba barku
-- [ ] Sprawdzić w karcie katalogowej dopuszczalny moment przekładni 5,18:1.
+- [ ] Sprawdzić w karcie katalogowej dopuszczalny moment przekładni 5:1 (17HS19-1684S-MG5).
 - [ ] Zmontować silnik, pasek i koło 108 zębów, obciążyć 3 Nm na 10 minut.
 - [ ] Sprawdzić temperaturę silnika i czy nie zgubił kroków.
 
 ### 3. CAD (szczegóły w `cad/PARTS.md`)
-- [ ] Dodać zęby GT2 w kołach 108 i 54, zaprojektować koło pośrednie 54/27.
+- [x] Dodać zęby GT2 w kołach 108 i 54, zaprojektować koło pośrednie 54/27.
 - [ ] Przerobić `2_trzymacz_silnika` z NEMA 23 na NEMA 17 z przekładnią.
 - [ ] Przerobić gniazda i orczyki z MG995 na MG92B.
-- [ ] Dobrać bieżnie do kulek 4 mm.
-- [ ] Pogłębić gniazdo łożyska w `5_zebatka_54` do 6 mm i dopasować czopy do otworu 7 mm.
+- [x] Dobrać bieżnie do kulek 4 mm.
+- [x] Pogłębić gniazdo łożyska w `5_zebatka_54` do 6 mm i dopasować czopy do otworu 7 mm.
 - [ ] Sprawdzić kolizje w całym złożeniu z silnikami, potem dobrać długości pasków.
 
 ### 4. Firmware

@@ -4,6 +4,7 @@
 To jeden samodzielny komponent: URDF, TF, STEP, STL i opis. Nic w projekcie od niego nie zależy.
 
 **Zacznij od [docs/propozycja.pdf](docs/propozycja.pdf)** (6 stron). Story i kroki są w [STORY.md](STORY.md).
+Opis techniczny (części, próbki, obliczenia, zakupy, decyzje): **[RAMIE.md](RAMIE.md)**.
 
 ![Ramię na bazie](docs/img/ramie_na_bazie.png)
 
@@ -14,14 +15,14 @@ To jeden samodzielny komponent: URDF, TF, STEP, STL i opis. Nic w projekcie od n
 | `docs/propozycja.pdf` | wszystko, co warto wiedzieć: decyzje, porównanie, zakupy, TF, firmware, ryzyka |
 | `STORY.md` | story z kryteriami, krokami i listą poprawek |
 | `SIM.md` | punkt startowy dla zespołu symulacji |
-| `cad/step/`, `cad/stl/` | 29 części w skali 27/32, w milimetrach |
-| `cad/robotic_arm_scaled_assembly.step` | złożenie (bez dłoni) |
+| `cad/step/`, `cad/stl/` | 31 części w skali 27/32, w milimetrach |
+| `cad/robotic_arm_scaled_assembly.step` | złożenie (bez dłoni, koła pośredniego i tulejek) |
 | `cad/PARTS.md` | co w której części jest poprawione, a co trzeba przerysować |
 | `urdf/` | xacro ramienia i `demo/` z uproszczoną bazą oraz LiDAR-em |
 | `urdf/generated/` | gotowe pliki `.urdf` |
 | `launch/tf.launch.py` | publikuje TF, także bez sprzętu |
 | `launch/sim.launch.py` | TF i URDF dla symulatora |
-| `tools/` | skrypty, które odtwarzają siatki i pliki CAD z oryginału |
+| `tools/` | skrypty, które odtwarzają siatki, pliki CAD i obliczenia |
 
 ## TF w ROS 2 Jazzy
 
@@ -54,6 +55,6 @@ Trzeba też zdefiniować materiały `arm_green`, `arm_black` i `motor`, tak jak 
 
 ## Ograniczenia
 
-- **To koncepcja, nie projekt do druku.** Zębatki nie mają zębów, a gniazda serw i silnika barku są do przerysowania.
+- **Nie drukujcie kompletu.** Najpierw próbki. Gniazda serw i silnika barku są do przerysowania, a `1_gora_obrotowa` nie wolno jeszcze drukować ([RAMIE.md](RAMIE.md)).
 - **Licencja:** oryginał ([pasadrian/6-axis-robot-arm](https://github.com/pasadrian/6-axis-robot-arm)) jej nie ma. Siatki i pliki CAD są jego pochodną, więc **przed publikacją potrzebna jest zgoda autora**.
 - **Założenia:** masa bazy 3 kg, rozstaw kół 21 cm, wysokość skanu LiDAR-a. Pełna lista jest w PDF-ie.
