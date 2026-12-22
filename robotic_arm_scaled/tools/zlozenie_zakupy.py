@@ -5,9 +5,11 @@ Użycie (z katalogu robotic_arm_scaled, Windows, po fix_print.py):
     ..\\.venv\\Scripts\\python.exe tools\\zlozenie_zakupy.py <katalog 3d_models> .
 
 Części drukowane: cad/step/*.step, położenia z pliku złożenia oryginału (jak fix_print.write_assembly),
-koło pośrednie i tulejki dołożone na swoich osiach. Części kupowane to UPROSZCZONE bryły (obrys, nie
-model producenta), postawione w miejscach wyznaczonych z otworów w częściach. Skrypt szuka kolizji
-(wspólna objętość każdej pary brył) i zapisuje je jako osobne bryły. Wynik:
+koło pośrednie i tulejki dołożone na swoich osiach. Uchwyt silnika barku i płytę obrotową wybiera stała
+fix_print.UCHWYT_BARKU ('nowy': szkic z cad/propozycja_uchwyt_barku, 'stary': cad/step).
+Części kupowane to UPROSZCZONE bryły (obrys, nie model producenta), postawione w miejscach wyznaczonych
+z otworów w częściach. Skrypt szuka kolizji (wspólna objętość każdej pary brył) i zapisuje je jako osobne
+bryły. Wynik:
     cad/zlozenie_z_zakupami.step   STEP AP214 (XCAF): każda bryła osobnym komponentem, z nazwą i kolorem
     cad/preview/zakupy/*.png       podglądy z pliku wczytanego od nowa (sprawdzenie, że kolory się zapisały)
 Opis: RAMIE.md rozdz. 9 (jak otworzyć w Inventorze), lista komponentów: wydruk skryptu.
@@ -76,7 +78,9 @@ NEMA14_DL = {'os1': 34.0, 'os3': 34.0, 'os4': 34.0, 'os5': 26.0}          # RAMI
 # okrąg otworów M4, przyjęty Ø35 (otworów M4 bryła nie ma); wysokość czopa, przyjęte 2 mm (wymaganie ≤ 2 mm).
 BARK = dict(wal=(8.0, 21.5), czop=(25.0, 2.0), przekladnia=(42.0, 40.0), silnik=(42.3, 48.0), fazy=50.0,
             okrag_m4=35.0)
-BARK_POD_J2 = 108.0 * S   # oś silnika barku pod osią J2 (ZAŁOŻENIE: jak arm_motor2 w urdf/arm.xacro, faza 2)
+# Tylko dla fp.UCHWYT_BARKU = 'stary': oś silnika barku pod osią J2 (ZAŁOŻENIE: jak arm_motor2 w urdf/arm.xacro).
+# Dla 'nowy' oś i czoło kołnierza wynikają z otworu na czop w uchwycie.
+BARK_POD_J2 = 108.0 * S
 LOZ = (fp.LOZYSKO_607_D, fp.LOZYSKO_607_d, fp.LOZYSKO_607_B)
 # Koła GT2: zęby -> (Ø zewnętrzna zębów, Ø kołnierza, Ø piasty, otwór); szer. zębów 7, kołnierze 1, piasta 7
 GT2_KOLA = {16: (9.68, 13.0, 13.0, 5.0), 20: (12.22, 16.0, 16.0, 8.0)}
@@ -185,16 +189,6 @@ def zakres_na_osi(walec_, p0, d0):
 # ---------------------------------------------------------------------------
 # Części drukowane w złożeniu
 # ---------------------------------------------------------------------------
-def polozenie(fcstd, body):
-    """Położenie części z pliku FreeCAD oryginału, przesunięcie w skali 27/32 (jak fix_print.write_assembly)."""
-    loc = base.load(fcstd, body).Location().Transformation()
-    t = gp_Trsf()
-    t.SetValues(*(loc.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3, 4)))
-    v = loc.TranslationPart()
-    t.SetTranslationPart(gp_Vec(v.X() * S, v.Y() * S, v.Z() * S))
-    return t
-
-
 class Skladnik:
     def __init__(self, nazwa, rodzaj, lokalna, t, opis):
         self.nazwa, self.rodzaj, self.lokalna, self.t, self.opis = nazwa, rodzaj, lokalna, t, opis
@@ -204,11 +198,16 @@ class Skladnik:
 
 def wczytaj_druk():
     out = {}
-    for name, (fcstd, body, _) in base.PARTS.items():
+    szkic = fp.propozycja_barku()
+    for name, (fcstd, _, _) in base.PARTS.items():
         if fcstd != base.ASM:
             continue
+        if name in szkic:
+            plik, s, t = szkic[name]
+            out[name] = Skladnik(f'DRUK_{plik}', 'druk', s, t, f'część drukowana, zamiast {name} (D18)')
+            continue
         s = fp.read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
-        out[name] = Skladnik(f'DRUK_{name}', 'druk', s, polozenie(fcstd, body), 'część drukowana')
+        out[name] = Skladnik(f'DRUK_{name}', 'druk', s, fp.polozenie(name), 'część drukowana')
     return out
 
 
@@ -220,16 +219,6 @@ def gniazda(sk):
         d = (st['dirn'].X(), st['dirn'].Y(), st['dirn'].Z())
         out.append((p, d, st['s_floor'], st['out']))
     return sorted(out, key=lambda g: (round(g[0][0] + g[1][0] * g[2], 1), g[2]))
-
-
-def pasmo_zebow(name):
-    """Środek wieńca z zębami koła (przed poprawkami: gładki wieniec w oryginale) w złożeniu."""
-    z, d_rim = fp.KOLA_GT2[name]
-    fcstd, body, _ = base.PARTS[name]
-    raw = base.scaled(base.load(fcstd, body).Located(TopLoc_Location()))
-    (z0, z1), = {(round(a, 3), round(b, 3)) for a, b in fp.outer_cylinders(raw, d_rim * S)}
-    p = gp_Pnt(0, 0, (z0 + z1) / 2).Transformed(polozenie(fcstd, body))
-    return (p.X(), p.Y(), p.Z()), z1 - z0
 
 
 def czolo_oporu(sk, p, d, s_lozyska):
@@ -457,7 +446,7 @@ def zbuduj():
                                '607ZZ 7 × 19 × 6, od dna gniazda'))
 
     # --- silniki NEMA 14 i koła 16 zębów ---
-    pasma = {n: pasmo_zebow(n) for n in fp.KOLA_GT2}
+    pasma = {n: fp.pasmo_zebow(n) for n in fp.KOLA_GT2}
     w4s = walce(druk['4_na_wal_silnika'].w_zlozeniu, 5.05)   # otwór D: część okrągła + łuk przy płasku
     w4 = w4s[0]
     for w in w4s[1:]:
@@ -489,20 +478,23 @@ def zbuduj():
             kola.append((f'ZAKUP_kolo_GT2_16z_{os_}', 16, o, dz, skalar(roznica(cel, o), dz), zakupy[-1].nazwa))
 
     # --- silnik barku z przekładnią (PRZYBLIŻENIE) i koło 20 zębów pod osią J2 ---
+    # korpus w stronę +x (okno prawego stojaka), wał w -x (pasek)
     (pj2, dj2, _, _) = lozd['os2_lewe'][0:4]
     srodek2 = pasma['2_zebatka_108'][0]
-    s2 = skalar(roznica(srodek2, pj2), dj2)
-    os_bark = (pj2[0], pj2[1], pj2[2] - BARK_POD_J2)
-    kolo20 = pkt(os_bark, dj2, s2)
-    # korpus w stronę +x (nad 2_trzymacz_silnika), wał w -x; czoło: koło + piasta + 2,5 mm
-    s_czola = s2 + GT2_ZEBY / 2 + GT2_KOLNIERZ + GT2_PIASTA + 2.5
-    o_bark = pkt(os_bark, dj2, s_czola)
     dz_bark = tuple(-q for q in dj2)
+    if fp.UCHWYT_BARKU == 'nowy':   # oś otworu na czop, czoło kołnierza na ściance uchwytu od strony silnika
+        (konce,) = fp.konce_otworow(druk['2_trzymacz_silnika'].w_zlozeniu, fp.UCHWYT_CZOP_D)
+        o_bark = max(((p.X(), p.Y(), p.Z()) for p in konce), key=lambda p: skalar(p, dj2))
+        pod_j2 = pj2[2] - o_bark[2]
+    else:                           # nad starym 2_trzymacz_silnika; czoło: koło + piasta + 2,5 mm od zębów
+        pod_j2 = BARK_POD_J2
+        s_czola = skalar(roznica(srodek2, pj2), dj2) + GT2_ZEBY / 2 + GT2_KOLNIERZ + GT2_PIASTA + 2.5
+        o_bark = pkt((pj2[0], pj2[1], pj2[2] - pod_j2), dj2, s_czola)
     zakupy.append(Skladnik('ZAKUP_NEMA17_przekladnia_os2_PRZYBLIZENIE', 'bark', bryla_bark(),
                            umiesc(o_bark, dz_bark, (0.0, 1.0, 0.0)),
                            f'17HS19-1684S-MG5, NEMA 17 + przekładnia 5:1, 48 + 40 mm, wał Ø8 × 21,5, czop Ø25; '
-                           f'kwadrat przekładni 42 i okrąg M4 Ø35 do potwierdzenia (oś {BARK_POD_J2:.1f} mm pod J2)'))
-    kola.append(('ZAKUP_kolo_GT2_20z_os2', 20, o_bark, dz_bark, skalar(roznica(kolo20, o_bark), dz_bark),
+                           f'kwadrat przekładni 42 i okrąg M4 Ø35 do potwierdzenia (oś {pod_j2:.1f} mm pod J2)'))
+    kola.append(('ZAKUP_kolo_GT2_20z_os2', 20, o_bark, dz_bark, skalar(roznica(srodek2, o_bark), dz_bark),
                  zakupy[-1].nazwa))
 
     # --- stalowy kołek Ø7 w otworze Ø7 × 12 w 2_stojak_lewy (RAMIE.md D2, wariant b) ---

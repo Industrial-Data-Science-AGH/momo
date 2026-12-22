@@ -9,7 +9,7 @@ Skrypt czyta cad/step/*.step, poprawia wybrane części i zapisuje je z powrotem
 (STEP + STL), a potem odświeża cad/robotic_arm_scaled_assembly.step. Wymaga
 plików prosto z build_scaled_cad.py: drugie uruchomienie na poprawionych
 plikach zostanie zatrzymane przez strażnika (patrz RAW_VOLUME).
-Co poprawia, opisuje RAMIE.md rozdz. 2.
+Co poprawia, opisuje RAMIE.md rozdz. 2. Który uchwyt barku trafia do złożeń, wybiera UCHWYT_BARKU.
 """
 import math
 import os
@@ -204,6 +204,25 @@ OTWOR_D = {'4_na_wal_silnika': 5.05}
 DNO_OTWORU_OD_KOLNIERZA = 25.0       # dno otworu po pogłębieniu (POGLEBIENIE_OTWORU, RAMIE.md D6)
 POCZATEK_PLASKA_OD_KOLNIERZA = 11.0  # od tego miejsca do dna otwór ma płask
 SCIANKA_PIASTY_MIN = 3.0
+
+# ---------------------------------------------------------------------------
+# UCHWYT BARKU W ZŁOŻENIACH (nie zmienia części w cad/step ani cad/stl; używa tego też zlozenie_zakupy.py)
+# ---------------------------------------------------------------------------
+# 'nowy'  = przyjęte części z cad/propozycja_uchwyt_barku (RAMIE.md D18: uchwyt NEMA 17 i płyta z 4 wkładkami),
+# 'stary' = 2_trzymacz_silnika i 1_gora_obrotowa z cad/step.
+# Po zmianie uruchomić po kolei: build_scaled_cad.py, fix_print.py, zlozenie_zakupy.py.
+UCHWYT_BARKU = 'nowy'
+PROPOZYCJA = {   # część w złożeniu -> plik w cad/propozycja_uchwyt_barku
+    '1_gora_obrotowa': '1_gora_obrotowa_4_wkladki_propozycja',
+    '2_trzymacz_silnika': '2_trzymacz_silnika_NEMA17_propozycja',
+}
+# Otwory płyty pod uchwyt (x; y od środka płyty, mm, README propozycji). Służą tylko do wybrania 4 z 8 otworów
+# Ø4,72, dokładne położenie skrypt mierzy w pliku.
+OTWORY_POD_UCHWYT = [(-17.0, -31.2), (-17.0, 31.2), (25.7, -31.2), (25.7, 31.2)]
+PLYTA_OTWOR_D, UCHWYT_OTWOR_D, UCHWYT_CZOP_D = 4.72, 3.88, 25.4  # Ø: wkładka w płycie, śruba i czop w uchwycie (STEP)
+UCHWYT_OTWORY_TOL = 0.05                 # mm: największa odchyłka otworów uchwytu i płyty
+UCHWYT_OS_POD_J2 = (102.2, 0.1)          # mm, tolerancja: oś otworu na czop pod osią J2 (RAMIE.md D5)
+UCHWYT_KOLNIERZ_OD_PASKA = (9.5, 0.1)    # mm, tolerancja: ścianka pod kołnierz silnika od środka paska
 
 # Strażnik: objętości (mm3) części prosto z build_scaled_cad.py.
 RAW_VOLUME = {
@@ -1364,20 +1383,98 @@ def write_part(name, shape):
     stl.Write(shape, os.path.join(PKG, 'cad/stl', f'{name}.stl'))
 
 
+def polozenie(name):
+    """Położenie części w złożeniu z pliku FreeCAD oryginału, przesunięcie w skali 27/32."""
+    fcstd, body, _ = base.PARTS[name]
+    loc = base.load(fcstd, body).Location().Transformation()
+    # skalowanie S względem początku: S·L·S⁻¹ = ten sam obrót, przesunięcie × skala
+    t = gp_Trsf()
+    t.SetValues(*(loc.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3, 4)))
+    v = loc.TranslationPart()
+    t.SetTranslationPart(gp_Vec(v.X() * base.SCALE, v.Y() * base.SCALE, v.Z() * base.SCALE))
+    return t
+
+
+def pasmo_zebow(name):
+    """Środek wieńca z zębami koła (przed poprawkami: gładki wieniec w oryginale) w złożeniu i jego szerokość."""
+    _, d_rim = KOLA_GT2[name]
+    fcstd, body, _ = base.PARTS[name]
+    raw = base.scaled(base.load(fcstd, body).Located(TopLoc_Location()))
+    (z0, z1), = {(round(a, 3), round(b, 3)) for a, b in outer_cylinders(raw, d_rim * base.SCALE)}
+    p = gp_Pnt(0, 0, (z0 + z1) / 2).Transformed(polozenie(name))
+    return (p.X(), p.Y(), p.Z()), z1 - z0
+
+
+def konce_otworow(shape, d):
+    """Otwory o średnicy d: lista par punktów (początek, koniec) na osi otworu."""
+    out = []
+    for f in faces(shape):
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() == GeomAbs_Cylinder and abs(2 * s.Cylinder().Radius() - d) < 0.03 and is_hole(f):
+            ax = s.Cylinder().Axis()
+            p, k = ax.Location(), gp_Vec(ax.Direction())
+            out.append((p.Translated(k * s.FirstVParameter()), p.Translated(k * s.LastVParameter())))
+    return out
+
+
+def propozycja_barku():
+    """Płyta i uchwyt ze szkicu na swoich miejscach: {część: (nazwa pliku, bryła, położenie)}.
+
+    Dla UCHWYT_BARKU = 'stary' słownik jest pusty. Płyta ze szkicu ma ten sam układ współrzędnych co 1_gora_obrotowa
+    (różni się tylko 2 otworami), więc stoi tam gdzie ona. Uchwyt jest przesuwany tak, żeby dolne końce jego
+    4 otworów trafiły w górne końce 4 otworów płyty: otwory na otworach, spód na płycie.
+    """
+    if UCHWYT_BARKU == 'stary':
+        return {}
+    if UCHWYT_BARKU != 'nowy':
+        sys.exit(f"STOP: UCHWYT_BARKU = {UCHWYT_BARKU!r}, a może być 'nowy' albo 'stary'")
+    bryly = {n: read_step(os.path.join(PKG, 'cad/propozycja_uchwyt_barku', f'{plik}.step'))
+             for n, plik in PROPOZYCJA.items()}
+    plyta, uchwyt = bryly['1_gora_obrotowa'], bryly['2_trzymacz_silnika']
+
+    gora = [max(o, key=lambda p: p.Z()) for o in konce_otworow(plyta, PLYTA_OTWOR_D)]
+    gora = [min(gora, key=lambda p: math.dist((p.X(), p.Y()), xy)) for xy in OTWORY_POD_UCHWYT]
+    dol = sorted((min(o, key=lambda p: p.Z()) for o in konce_otworow(uchwyt, UCHWYT_OTWOR_D)),
+                 key=lambda p: (round(p.X(), 1), p.Y()))     # ta sama kolejność co OTWORY_POD_UCHWYT
+    if len(dol) != 4:
+        sys.exit(f'STOP: uchwyt barku ma {len(dol)} otworów Ø{UCHWYT_OTWOR_D} zamiast 4')
+    v = gp_Vec(0, 0, 0)     # średnie przesunięcie z 4 otworów
+    for a, b in zip(dol, gora):
+        v = v + gp_Vec(a, b) * 0.25
+    odch = max(a.Translated(v).Distance(b) for a, b in zip(dol, gora))
+    if odch > UCHWYT_OTWORY_TOL:
+        sys.exit(f'STOP: otwory uchwytu barku i płyty nie pokrywają się, odchyłka {odch:.3f} mm')
+    t_plyty, t = polozenie('1_gora_obrotowa'), gp_Trsf()
+    t.SetTranslation(v)
+    t = t_plyty.Multiplied(t)
+
+    # Kontrola osi silnika i strony uchwytu. Obrócony o 180° też trafiłby w otwory, ale jego ścianka wypadłaby
+    # w złym miejscu. Pasek leży w płaszczyźnie x = const, silnik wychodzi w stronę +x (prawy stojak).
+    j2 = polozenie('2_zebatka_108').TranslationPart()   # środek koła leży na osi J2
+    (x_paska, _, _), _ = pasmo_zebow('2_zebatka_108')
+    (a, b), = konce_otworow(uchwyt, UCHWYT_CZOP_D)
+    k = max(a.Transformed(t), b.Transformed(t), key=lambda p: p.X())   # środek otworu na ściance pod kołnierz
+    pod_j2, od_paska = j2.Z() - k.Z(), k.X() - x_paska
+    print(f'Uchwyt barku NEMA 17 (D18). Odchyłka otworów {odch:.4f} mm, oś silnika {pod_j2:.3f} mm pod J2 '
+          f'(w bok {k.Y() - j2.Y():.3f}), kołnierz {od_paska:.3f} mm od środka paska')
+    for opis, x, (cel, tol) in (('oś silnika barku pod J2', pod_j2, UCHWYT_OS_POD_J2),
+                                ('oś silnika barku w bok od J2', k.Y() - j2.Y(), (0.0, UCHWYT_OTWORY_TOL)),
+                                ('kołnierz silnika barku od środka paska', od_paska, UCHWYT_KOLNIERZ_OD_PASKA)):
+        if abs(x - cel) > tol:
+            sys.exit(f'STOP: {opis}: {x:.3f} mm zamiast {cel} ± {tol} mm')
+    return {n: (PROPOZYCJA[n], bryly[n], tr) for n, tr in (('1_gora_obrotowa', t_plyty), ('2_trzymacz_silnika', t))}
+
+
 def write_assembly(parts):
-    """Złożenie: części w układzie ramienia, położenia z pliku FreeCAD oryginału."""
+    """Złożenie: części w układzie ramienia, położenia z pliku FreeCAD oryginału (uchwyt barku: UCHWYT_BARKU)."""
     builder, asm = BRep_Builder(), TopoDS_Compound()
     builder.MakeCompound(asm)
-    for name, (fcstd, body, _) in base.PARTS.items():
+    szkic = propozycja_barku()
+    for name, (fcstd, _, _) in base.PARTS.items():
         if fcstd != base.ASM:
             continue
-        loc = base.load(fcstd, body).Location().Transformation()
-        # skalowanie S względem początku: S·L·S⁻¹ = ten sam obrót, przesunięcie × skala
-        t = gp_Trsf()
-        t.SetValues(*(loc.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3, 4)))
-        v = loc.TranslationPart()
-        t.SetTranslationPart(gp_Vec(v.X() * base.SCALE, v.Y() * base.SCALE, v.Z() * base.SCALE))
-        builder.Add(asm, BRepBuilderAPI_Transform(parts[name], t, True).Shape())
+        _, shape, t = szkic[name] if name in szkic else (name, parts[name], polozenie(name))
+        builder.Add(asm, BRepBuilderAPI_Transform(shape, t, True).Shape())
     base.write_step(asm, os.path.join(PKG, 'cad/robotic_arm_scaled_assembly.step'))
 
 
