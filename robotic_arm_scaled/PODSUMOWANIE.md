@@ -1,98 +1,94 @@
 # Ramię 27/32: podsumowanie stanu
 
-Stan na 21.12.2026.
+Stan na 22.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md](RAMIE.md).
 
-**Status: ⏳ czeka na sprawdzenie.** Kacper, zerknij proszę na rozdział [Do zatwierdzenia](#do-zatwierdzenia).
+## 1. W skrócie
 
-Liczby pochodzą z roboczej wersji ramienia z 20.12. Jej dokumentów i poprawionych części nie ma jeszcze na GitHubie.
+- **Nie drukować jeszcze całego ramienia.** Najpierw [próbki](RAMIE.md#3-próbki).
+- **Nie zamawiać silnika barku.** Czekamy na odpowiedź producenta o wytrzymałość wału.
+- **Baza jest wystarczająco ciężka.** Waży 4,15–4,65 kg, a [potrzeba ok. 3,05 kg](RAMIE.md#przewracanie-bazy). Bokiem nie hamować mocniej niż 1 m/s².
+- **Uchwyt silnika barku i płyta AB są przyjęte** i stoją w obu złożeniach. Kolizji nie ma, ale sprawdzona jest jedna pozycja ramienia.
+- **Wydruki są cięższe, niż zakładały obliczenia:** części ruchome ważą [832 g zamiast 414 g](RAMIE.md#masy-wydruków-ze-slicera). MES trzeba powtórzyć.
+- **Ustalone 22.12:** ładunek 100 g, pasek barku 6 mm, oś 4 z ograniczonym ruchem ([decyzje D16, D19, D20](RAMIE.md#7-decyzje)).
 
-## W skrócie
+## 2. Co zrobiliśmy
 
-- **Silnik barku** pasuje i można go zamawiać.
-- **Uchwyt tego silnika** był do przerysowania. Jest gotowy szkic: [propozycja_uchwyt_barku](cad/propozycja_uchwyt_barku/README.md).
-- **MES nie jest skończony.** Skrypt policzył główne części, ale nikt nie potwierdził ich w Inventorze, a łokcia nie liczono.
-- **Do decyzji:** szerokość paska barku i to, co zrobić z osią 4.
+| Rzecz | Kto | Gdzie leży |
+|---|---|---|
+| 22 poprawione części | KJ | `cad/step/`, `cad/stl/`, [opis](RAMIE.md#2-części) |
+| 11 próbek i tulejka łożyska | KJ | `cad/test/`, tulejka w `cad/stl/`, [opis](RAMIE.md#3-próbki) |
+| złożenie ramienia i złożenie z zakupami | KJ | `cad/robotic_arm_scaled_assembly.step`, `cad/zlozenie_z_zakupami.step` |
+| MES 8 części nośnych (skrypt) | KJ | `docs/mes/`, [wyniki](RAMIE.md#wytrzymałość-mes) |
+| przewracanie bazy | KJ | [wyniki](RAMIE.md#przewracanie-bazy) |
+| wymagania do zakupów | KJ | [śruby i łożyska](RAMIE.md#4-śruby-wkładki-łożyska-kulki), [reszta](RAMIE.md#6-zakupy-wymagania-i-ilości) |
+| uchwyt silnika barku pod NEMA 17 | AB | [propozycja_uchwyt_barku](cad/propozycja_uchwyt_barku/README.md) |
+| płyta obrotowa z 4 wkładkami | AB | jw. |
+| MES uchwytu i płyty (skrypt) | AB | jw., [wyniki](RAMIE.md#wytrzymałość-mes) |
+| wykrycie problemów z paskiem barku, osią 4 i masą wydruków | AB | rozwiązania: [D19, D20, D21](RAMIE.md#7-decyzje) |
 
-## Do zatwierdzenia
+## 3. Do zatwierdzenia
 
-**Kacper (KJ):** przejrzyj proszę, co jest na tym branchu, i jeśli możesz, sprawdź to niezależnie w Inventorze.
+⏳ = czeka na sprawdzenie. Każdy wpisuje wynik tylko za siebie.
 Jeśli coś się nie zgadza, napisz, który to plik, co mierzysz i jaki masz wynik.
 
-| Plik w `cad/propozycja_uchwyt_barku/` | Co to | AB | KJ |
-|---|---|---|---|
-| `2_trzymacz_silnika_NEMA17_propozycja.step` | nowy uchwyt silnika barku | ✅ wymiary | ⏳ |
-| `1_gora_obrotowa_4_wkladki_propozycja.step` | płyta obrotowa z 2 nowymi otworami | ✅ wymiary | ⏳ |
-| `zlozenie.png` | uchwyt, płyta i przekładnia razem | policzone skryptem | ⏳ |
-| `README.md` | wymiary, siły do MES, montaż | ⏳ | ⏳ |
-| `PODSUMOWANIE.md` (ten plik) | stan prac, zakupy, decyzje | ⏳ | ⏳ |
+| Praca AB | AB | KJ |
+|---|---|---|
+| uchwyt `2_trzymacz_silnika_NEMA17_propozycja.step` | wymiary sprawdzone | przyjęte 22.12, kontrola w Inventorze ⏳ |
+| płyta `1_gora_obrotowa_4_wkladki_propozycja.step` | wymiary sprawdzone | przyjęte 22.12, kontrola w Inventorze ⏳ |
+| `zlozenie.png` | policzone skryptem | ⏳ |
+| `README.md` uchwytu | ⏳ | ⏳ |
 
-Co sprawdzić (szczegóły i wymiary są w [README szkicu](cad/propozycja_uchwyt_barku/README.md)):
+Co KJ ma sprawdzić w Inventorze:
 
-- [ ] Uchwyt: otwór Ø25,4 na czop, 4 × Ø4,5 co 35 mm, 4 × Ø3,88 w rozstawie 42,7 × 62,4 mm.
+- [ ] Uchwyt: otwór Ø25,4 na czop, 4 × Ø4,5 na średnicy 35 mm, 4 × Ø3,88 w rozstawie 42,7 × 62,4 mm.
 - [ ] Płyta: 2 nowe otwory Ø4,72 w (−17,0; ±31,2). Razem ze starymi (25,7; ±31,2) pasują do uchwytu.
 - [ ] Złożenie: otwory się pokrywają, a przekładnia nie dotyka uchwytu poza kołnierzem.
-- [ ] Zakupy: ilości mają sens i nie ma tych rzeczy w kole.
-- [ ] Decyzje z rozdziału 3: Twoje zdanie.
 
-## 1. Wytrzymałość (MES)
+| Praca KJ | AB |
+|---|---|
+| 22 poprawione części i oba złożenia | ⏳ |
+| 11 próbek i tulejka | ⏳ |
+| MES 8 części i przewracanie | ⏳ |
+| wymagania i ilości do zakupów | ⏳ |
 
-- [x] 8 części nośnych policzonych skryptem (gmsh + scikit-fem). 7 z nich ma wymagany zapas 3.
-- [x] Szkic uchwytu i płyta z 4 wkładkami policzone skryptem. Obie części mają zapas powyżej 3.
-- [ ] Kontrola w Inventorze: 0 z 9 części (7 z tabeli, uchwyt i nowa płyta).
-- [ ] Łokieć: `3_lokiec_silnik`, `3_lokiec_lacznik`, `4_przejscie_lokiec`, `4_na_wal_silnika`. Brakuje sił do obliczeń.
+## 4. Czekamy i do decyzji
 
-| Część | Naprężenie | Zapas | Inventor |
-|---|---|---|---|
-| `1_gora_obrotowa`, stary układ z 2 wkładkami | 13,3 MPa | **1,9, za mało** | nie trzeba, jeśli szkic zostanie przyjęty |
-| `1_gora_obrotowa`, szkic z 4 wkładkami | 3,3 MPa | 7,5 (ostrożnie ok. 6) | do zrobienia |
-| nowy uchwyt silnika barku, szkic | 4,8 MPa | 5,2 | do zrobienia |
-| `4_przedramie_silnik` | 6,5 MPa | 3,8 | do zrobienia |
-| `4_przedramie_klapa` | 6,0 MPa | 4,2 | do zrobienia |
-| `3_ramie_glowne` | 4,6 MPa | 5,4 | do zrobienia |
-| `2_stojak_prawy_silnik` | 2,9 MPa | 8,7 | do zrobienia |
-| `3_ramie_klapa` | 2,6 MPa | 9,8 | do zrobienia |
-| `2_stojak_lewy` | 1,2 MPa | 21 | do zrobienia |
-| `2_zebatka_108` | 0,4 MPa | 59 | do zrobienia |
+- [ ] **Silnik barku** `17HS19-1684S-MG5`: 22.12 wysłaliśmy pytanie do StepperOnline, czekamy na odpowiedź.
+      O co pytamy i jaki jest plan B: [RAMIE.md, rozdział 6](RAMIE.md#6-zakupy-wymagania-i-ilości).
+- [ ] **Zgoda autora oryginału** na użycie i publikację plików. Jego repo nie ma licencji, a nasze części, także nowa płyta, to przeróbki jego plików.
+      Do ustalenia, kto do niego pisze.
+- [ ] **ADR o skali 27/32:** do napisania.
+- [ ] **Model krańcówek:** do wyboru, od niego zależą uchwyty.
 
-Warunki: ramię wyciągnięte poziomo, 130 g w chwytaku, PLA w poprzek warstw (25 MPa).
+## 5. Do zrobienia
 
-## 2. Zakupy
+| Zadanie | Kto | Kiedy |
+|---|---|---|
+| wydrukować [próbki](RAMIE.md#3-próbki) i sprawdzić luzy | do ustalenia | przed drukiem ramienia |
+| próba barku na 4 N·m, na niej też pasek 6 mm | KJ i AB razem | gdy przyjdzie silnik |
+| powtórzyć MES dla mas ze slicera | do ustalenia | do ustalenia |
+| sprawdzić MES w Inventorze (0 z 9 części) | do ustalenia | do ustalenia |
+| policzyć siły i MES łokcia ([4 części](RAMIE.md#8-otwarte-sprawy-i-pomiary)) | do ustalenia | do ustalenia |
+| przerysować chwytak pod serwa MG92B | do ustalenia | po zmierzeniu serwa |
+| narysować uchwyty krańcówek | do ustalenia | po wyborze modelu |
+| obejrzeć oryginał ([lista](RAMIE.md#8-otwarte-sprawy-i-pomiary)) | do ustalenia | do ustalenia |
+| wpisać masy i pomiary bazy do URDF | do ustalenia | do ustalenia |
 
-### Dobrane, można zamawiać
+## 6. Zakupy
 
-- [x] **Silnik barku** `17HS19-1684S-MG5`, 1 szt. Wał wytrzyma 300 N, potrzeba ok. 160 N.
-- [x] **Sterownik TMC2209 z UART**, na razie 1 szt., z radiatorem.
-- [x] **Łożyska 607ZZ**, 10 szt.
-- [x] **Kulki stalowe 4,00 mm** (tolerancja ±0,01 mm), 250 szt.
-- [x] **Wkładki gwintowane**, na początek po małej paczce:
-  - M3: średnica 5 mm, długość do 4,2 mm
-  - M2,5: otwór 3,4–3,7 mm, długość do 4,2 mm
-  - M2: średnica do 3,6 mm, długość do 3,0 mm
-- [x] **Pasek GT2 6 mm otwarty**, 2 m, do próbek.
-- [x] **Pręt stalowy Ø7 h9**, 1 odcinek, na kołek łożyska barku.
-- [x] **Śruby do próbek**: po kilka M2, M2,5, M3, M4 i nakrętki M4.
+Najpierw sprawdzić, czy czegoś nie ma już w kole. Wymagania: RAMIE.md, rozdziały
+[4](RAMIE.md#4-śruby-wkładki-łożyska-kulki) i [6](RAMIE.md#6-zakupy-wymagania-i-ilości).
 
-### Najpierw coś ustalić
+**Można zamawiać**
 
-- [ ] **Pasek barku** (170 zębów, ok. 340 mm) i **koło 20 zębów** z otworem 8 mm: czekają na decyzję 6 czy 9 mm.
-- [ ] **Zasilacz 24 V, min. 5 A**, bezpiecznik i E-STOP: sprawdzić, co jest w kole.
-- [ ] **4 silniki NEMA 14**: czekają na decyzję o osi 4.
-- [ ] **Serwa MG92B i krańcówki**: wybrać model, bo z wymiarów powstanie chwytak. Kupić na końcu.
-- [ ] **Paski osi 3 i śruby napinaczy**: długości poznamy po obejrzeniu oryginału.
+- [ ] łożyska 607ZZ, 10 szt., i kulki stalowe 4 mm, 250 szt.
+- [ ] otwarty pasek GT2 6 mm, 2 m, i pręt stalowy Ø7 h9, 1 odcinek
+- [ ] do próbek: małe paczki wkładek M3, M2,5 i M2, po kilka śrub M2, M2,5, M3 i M4, nakrętki M4
+- [ ] sterownik TMC2209 z UART i radiatorem, na razie 1 szt.
+- [ ] silniki NEMA 14: 3 szt. o długości 34 mm i 1 szt. 26 mm
+- [ ] serwo MG92B, 1 szt. do zmierzenia
 
-## 3. Do decyzji zespołu
+**Wstrzymać**
 
-- [ ] **Szkic uchwytu silnika barku:** przyjmujemy czy poprawiamy?
-- [ ] **Pasek barku 6 czy 9 mm?** Przeniesie 80–116 N, a
-      [karta typowego paska GT2 6 mm](https://www.handsontec.com/dataspecs/gt2-belt-B.pdf) zaleca ok. 28 N. Szkic jest pod 6 mm.
-- [ ] **Oś 4.** Silnik trzyma najwyżej 0,18 N·m, a 100 g przy dłoni wyciągniętej w bok wymaga 0,24 N·m.
-      Ograniczamy ruch czy dajemy silnik z przekładnią?
-- [ ] **Zgoda autora oryginału.** Jego repo nie ma licencji, a nowa płyta jest przeróbką jego części (`README.md`, „Ograniczenia”).
-- [ ] **Próba barku na 4 N·m** zamiast 3 N·m. Samo utrzymanie 100 g wymaga 2,75 N·m, a z cięższymi wydrukami 3,2–3,5 N·m.
-
-## 4. Co jeszcze sprawdzić
-
-- [ ] Zważyć części w slicerze. Obliczenia zakładają 414 g ruchomych wydruków, szacunek z plików STL to 730–870 g.
-- [ ] Zważyć bazę. Potrzeba co najmniej 2,7 kg, a z cięższymi wydrukami do ok. 3,2 kg.
-- [ ] Wydrukować próbki i sprawdzić luzy, zanim ktoś wydrukuje całe ramię.
-- [ ] Zdobyć brakujące skrypty z `tools/` (m.in. `fix_print.py`, `mes_fem.py`), bo bez nich nie da się poprawić luzów.
+- silnik barku i koło 20 zębów do niego (długość najwyżej ok. 15 mm)
+- paski zamknięte, reszta serw i krańcówki

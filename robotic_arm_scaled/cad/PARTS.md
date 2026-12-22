@@ -20,7 +20,7 @@ Sprawdzone w CAD: rozstaw śrub wychodzi 26,16 mm (NEMA 14 ma 26 mm), a bryła s
 
 | Część | Co zrobić |
 |---|---|
-| `2_trzymacz_silnika` | zmienić z NEMA 23 na NEMA 17 z przekładnią |
+| `2_trzymacz_silnika` | zmienić z NEMA 23 na NEMA 17 z przekładnią. Zastępuje go [uchwyt AB](propozycja_uchwyt_barku/README.md) ([RAMIE.md](../RAMIE.md), D18) |
 | `6_trzymacz_serwa`, `6_chwytak_sciana`, `6_palec_serwo` | gniazda i orczyki zmienić z MG995 na MG92B |
 
 Otwory konstrukcyjne po skalowaniu: M5 → M4, M4 → M3, M3 → M2,5. Wkładki do otworów są dobrane w [RAMIE.md](../RAMIE.md), rozdział 4.
