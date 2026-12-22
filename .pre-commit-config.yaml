@@ -16,7 +16,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-added-large-files
-        args: ["--maxkb=5120"]
+        args: ["--maxkb=5120", "--enforce-all"]
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer

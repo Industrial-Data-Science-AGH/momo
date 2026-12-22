@@ -1,12 +1,12 @@
 [project]
 name = "so101-project"
 version = "0.1.0"
-description = "SO-101 Mecanum (VLA on wheels): comparing ACT, SmolVLA and π0.5 policies on the SO-101 arm and a Mecanum mobile base."
+description = "VLA on wheels: comparing ACT, SmolVLA and π0.5 policies on a 6-axis arm and a Mecanum mobile base."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 
-requires-python = ">=3.12"
+requires-python = "==3.12.*"
 dependencies = [
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
@@ -22,6 +22,9 @@ line-length = 88
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
