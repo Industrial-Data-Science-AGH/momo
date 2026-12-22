@@ -1,0 +1,13 @@
+.venv/
+OldVersions/
+*.lck
+*.bak
+__pycache__/
+robotic_arm_scaled/cad/preview/
+robotic_arm_scaled/_archiwum/
+*.zip
+~$*
+*.tmp
+build/
+install/
+log/

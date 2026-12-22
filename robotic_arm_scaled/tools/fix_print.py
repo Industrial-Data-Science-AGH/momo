@@ -1,0 +1,1447 @@
+#!/usr/bin/env python3
+"""Poprawki do druku części w skali 27/32 (faza 1: to, co nie zależy od silników).
+
+Użycie (z katalogu robotic_arm_scaled, Windows):
+    ..\\.venv\\Scripts\\python.exe tools\\build_scaled_cad.py <katalog 3d_models> .
+    ..\\.venv\\Scripts\\python.exe tools\\fix_print.py <katalog 3d_models> .
+
+Skrypt czyta cad/step/*.step, poprawia wybrane części i zapisuje je z powrotem
+(STEP + STL), a potem odświeża cad/robotic_arm_scaled_assembly.step. Wymaga
+plików prosto z build_scaled_cad.py: drugie uruchomienie na poprawionych
+plikach zostanie zatrzymane przez strażnika (patrz RAW_VOLUME).
+Co poprawia, opisuje RAMIE.md rozdz. 2.
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_scaled_cad as base  # noqa: E402  (PARTS, load, SCALE, write_step)
+
+from OCP.Bnd import Bnd_Box  # noqa: E402
+from OCP.BRep import BRep_Builder  # noqa: E402
+from OCP.BRepAdaptor import BRepAdaptor_Surface  # noqa: E402
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse  # noqa: E402
+from OCP.BRepBndLib import BRepBndLib  # noqa: E402
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace,  # noqa: E402
+                                BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform)
+from OCP.BRepCheck import BRepCheck_Analyzer  # noqa: E402
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier  # noqa: E402
+from OCP.BRepGProp import BRepGProp, BRepGProp_Face  # noqa: E402
+from OCP.BRepMesh import BRepMesh_IncrementalMesh  # noqa: E402
+from OCP.BRepPrimAPI import (BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,  # noqa: E402
+                             BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere)
+from OCP.GC import GC_MakeArcOfCircle, GC_MakeSegment  # noqa: E402
+from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus  # noqa: E402
+from OCP.GeomAPI import GeomAPI_Interpolate  # noqa: E402
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Circ, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec  # noqa: E402
+from OCP.GProp import GProp_GProps  # noqa: E402
+from OCP.IFSelect import IFSelect_RetDone  # noqa: E402
+from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain  # noqa: E402
+from OCP.StlAPI import StlAPI_Writer  # noqa: E402
+from OCP.STEPControl import STEPControl_Reader  # noqa: E402
+from OCP.collections import HArray1_gp_Pnt  # noqa: E402
+from OCP.TopAbs import TopAbs_FACE, TopAbs_IN, TopAbs_REVERSED, TopAbs_SOLID, TopAbs_VERTEX  # noqa: E402
+from OCP.BRep import BRep_Tool  # noqa: E402
+from OCP.TopLoc import TopLoc_Location  # noqa: E402
+from OCP.BRepTools import BRepTools  # noqa: E402
+from OCP.TopExp import TopExp_Explorer  # noqa: E402
+from OCP.TopoDS import TopoDS, TopoDS_Compound  # noqa: E402
+from OCP.collections import List_TopoDS_Shape  # noqa: E402
+
+# ---------------------------------------------------------------------------
+# LUZY I PARAMETRY DO STROJENIA PO WYDRUKU PRÓBEK (mm)
+# ---------------------------------------------------------------------------
+LUZ_ZEBA = 0.2          # wrąb GT2 szerszy o tyle niż ząb paska (additional_tooth_width)
+LUZ_ZEBA_GLEB = 0.0     # wrąb GT2 głębszy o tyle (additional_tooth_depth); 0 = profil nominalny
+KOLNIERZ_NAD_ZEBAMI = 1.5  # o tyle kołnierz wystaje ponad wierzchołki zębów (5_zebatka_54)
+GNIAZDO_607_SR = 19.15     # gniazdo łożyska 607 (Ø19): 0,15 luzu, jak w build_scaled_cad.py
+GNIAZDO_607_GLEB = 6.06    # głębokość gniazda od czoła części (łożysko ma 6 mm)
+LUZ_CZOPU = 0.2           # czop / tulejka w łożysku 607 (otwór 7 mm): Ø 7 - LUZ_CZOPU
+PLASKI_WALU_D = 4.5       # wał NEMA 14 (Ø5) z płaskiem: wymiar „D” (od płaska do drugiej strony wału)
+LUZ_PLASKA = LUZ_CZOPU    # płask w otworze 4_na_wal_silnika leży na PLASKI_WALU_D + LUZ_PLASKA (zadanie 6, OTWOR_D);
+                          # domyślnie ten sam luz co czop łożyska, stroić osobno po probka_nema14
+LOZYSKO_607_D, LOZYSKO_607_d, LOZYSKO_607_B = 19.0, 7.0, 6.0  # wymiary łożyska 607
+TULEJKA_DL = 6.0          # długość tulejki = szerokość łożyska (decyzja 18.12)
+
+# Siatka STL części zmienianych tutaj: odchyłka 0,02 mm (otwory łożysk w STL nie mogą być
+# ciaśniejsze o więcej), kąt 0,5 rad. Slicery (Prusa, Orca, Bambu) czytają też STEP wprost.
+STL_TOL, STL_KAT = 0.02, 0.5
+
+# ---------------------------------------------------------------------------
+# GT2, skok 2 mm. Zębów nie skalujemy: liczba zębów i profil są nominalne.
+# ---------------------------------------------------------------------------
+GT2_SKOK = 2.0
+GT2_PLD = 0.254          # odległość linii podziałowej paska od wierzchołka zęba koła
+GT2_ZAB_SZER = 1.494     # szerokość wrębu (ząb paska) na średnicy zewnętrznej
+GT2_ZAB_GLEB = 0.764     # głębokość wrębu
+# Połowa wrębu GT2 2 mm (x w poprzek, y w głąb koła), punkty jak w powszechnie
+# używanym „Parametric Pulley” (droftarts); druga połowa to odbicie lustrzane.
+GT2_POLOWA = [(0.747183, 0.0), (0.647876, 0.037218), (0.598311, 0.130528),
+              (0.578556, 0.238423), (0.547158, 0.343077), (0.504649, 0.443762),
+              (0.451556, 0.53975), (0.358229, 0.636924), (0.2484, 0.707276),
+              (0.127259, 0.750044), (0.0, 0.76447)]
+
+# Koła z zadania 1: nazwa -> (liczba zębów, średnica wieńca bez zębów w oryginale)
+KOLA_GT2 = {
+    '1_zebatka_108': (108, 79.0),
+    '2_zebatka_108': (108, 79.0),
+    '3_zebatka_54': (54, 38.0),
+    '5_zebatka_54': (54, 38.0),
+}
+# Kołnierze do podniesienia: nazwa -> (średnica kołnierza w oryginale, liczba zębów koła).
+# W 5_zebatka_54 wystawały tylko 0,8 mm ponad zęby. Sprawdzone w złożeniu: do r 20 mm
+# nic nie ma (najbliżej 4_przedramie_silnik).
+KOLNIERZE = {
+    '5_zebatka_54': (42.0, 54),
+}
+
+# Nowe części (nie ma ich w build_scaled_cad.py): nazwa -> (plik FCStd w 3d_models, bryła).
+# Skalowane 27/32 tutaj, nie wchodzą do złożenia (brak położenia w oryginale).
+NOWE = {
+    '3_kolo_posrednie_54_27': ('zebatki/zebatka_64_32.FCStd', 'Body001'),
+    'tulejka_lozyska_607': ('2_os/slupek_lozysko.FCStd', 'Body'),
+}
+# Koło pośrednie: (liczba zębów GT2, średnica dna wrębów w oryginale) dla 64 -> 54 i 32 -> 27
+KOLO_POSREDNIE = [(54, 38.0), (27, 18.0)]
+KOLNIERZ_GORNY_54 = 1.0  # grubość górnego kołnierza wieńca 54 (w oryginale go nie było)
+
+# Zadanie 3. Części z gniazdami 607 do sprawdzenia (koło pośrednie ma je robione w zadaniu 2).
+GNIAZDA_607 = ['1_zebatka_108', '2_zebatka_108', '3_zebatka_54', '5_zebatka_54']
+# Czopy pod wewnętrzny pierścień łożyska: część -> średnica czopa w oryginale (pod 608, otwór 8 mm).
+# Sprawdzone w złożeniu (współosiowe z gniazdem): oś 1, oś 2 (lewa strona), koło pośrednie osi 3.
+# Tulejka (slupek_lozysko) z śrubą idzie tam, gdzie jest tylko opora z otworem: oś 2 (prawa), 3, 5, koło pośrednie.
+CZOPY = {
+    '1_podstawa_duza': 8.0,       # w 1_zebatka_108
+    # '2_stojak_lewy' (8,2, w 2_zebatka_108): czop zastąpiony stalowym kołkiem Ø7, patrz KOLEK_STALOWY (zadanie 6)
+    '3_ramie_klapa': 8.1,         # w 3_kolo_posrednie_54_27
+    'tulejka_lozyska_607': 8.1,   # tulejka na śrubę
+}
+
+# Zadanie 4. Bieżnie kulkowe ("lazy susan"): kulki 4 mm zamiast 5 mm.
+# U Pasia: jedna część ma rowek (torus R 2,7 + daszek 35° na dnie), druga kieszenie (kule R 2,7) w kołnierzykach,
+# które trzymają kulki w równych odstępach. Luz 0,2 mm (2,7 = 5/2 + 0,2). Zostaje: kształt, luz, okrąg i liczba kulek.
+KULKA_D = 4.0
+LUZ_KULKI = 0.2            # promień rowka i kieszeni = KULKA_D / 2 + LUZ_KULKI
+BIEZNIA_R_ORYG = 2.7       # promień rowka i kieszeni w oryginale (kulki 5 mm)
+DACH_KAT = 35.0            # półkąt daszka na dnie rowka (stożek), z oryginału
+# Kołnierzyk wokół kieszeni (oryginał, mm): szerokość promieniowa, wysokość ponad czoło,
+# pół-długość na wewnętrznym brzegu (boki są promieniowe). Zmierzone w plikach FCStd.
+KOLNIERZYK = (2.0, 1.5, 3.0)
+ROWKI = ['1_gora_podstawy_nie_obrotowa', '1_zebatka_108', '3_zebatka_54', '3_lokiec_lacznik',
+         '4_przejscie_przedramie', '4_na_wal_silnika']
+# Części z kieszeniami -> (plik FCStd, bryła, czy ma kołnierzyki). Migawki w pogladowe_zlozenie.FCStd
+# (z nich robi build) mają tylko pierwszą kieszeń wzoru; pełny wzór (położenia kieszeni) bierzemy z plików FCStd.
+KIESZENIE = {
+    '1_gora_obrotowa': ('1_os_podstawa/gora_obrotowa.FCStd', 'Body', True),
+    '1_gora_podstawy_nie_obrotowa': ('1_os_podstawa/gora_podstawy_nie_obrotowa.FCStd', 'Body', True),
+    '3_lokiec_lacznik': ('3_os_ramie/lokiec_3_os.FCStd', 'Body001', True),
+    '4_przejscie_lokiec': ('4_os_przedramie/lokiec_przejscie_2_ramie.FCStd', 'Body', False),
+    '4_przejscie_przedramie': ('4_os_przedramie/lokiec_przejscie_2_ramie.FCStd', 'Body002', True),
+    '4_przedramie_silnik': ('4_os_przedramie/przedramie.FCStd', 'Body', False),
+    '4_przedramie_klapa': ('4_os_przedramie/przedramie.FCStd', 'Body001', False),
+}
+
+# Zadanie 5. Śruby. U Pasia (nazwy operacji w FCStd + łańcuchy otworów w złożeniu): M5 z nakrętką w kanale napinacza,
+# M4 / M3 / M2 na wkładkach. Po skalowaniu: M5 -> M4, M4 -> M3, M3 -> M2,5, M2 zostaje M2 (mniejszych się nie stosuje).
+# Otworów pod wkładki nie zmieniamy, z jednym wyjątkiem (decyzja N6): oryg. Ø3,0 pod wkładkę M2 po skalowaniu ma
+# Ø2,53 i nie pasuje do żadnej wkładki, więc powiększamy go do Ø3,2. Poza tym poprawiamy tylko to, w co nowa śruba,
+# nakrętka albo łeb się nie mieści.
+LUZ_NAKRETKI = 0.2          # szerokość kanału = rozmiar nakrętki pod klucz + luz (u Pasia M5: 8,0 -> kanał 8,2)
+NAKRETKA_M4_S = 7.0         # nakrętka M4 (ISO 4032), rozmiar pod klucz
+KANAL_NAKRETKI_ORYG = 8.2   # szerokość kanału w oryginale
+KANALY_NAKRETEK = ['1_podstawa_silnik_dol', '2_laczenie_stojakow', '3_ramie_glowne', '4_przedramie_silnik']
+LUZ_LBA = 0.2               # gniazdo łba = średnica łba + 2·luz
+LEB_M2 = 3.8                # łeb M2 (ISO 4762 / DIN 912)
+PRZELOT_M2 = 2.4            # otwór przelotowy M2 (średni wg ISO 273)
+# Połączenia M2 (oryg.: gniazdo łba, przelot) w częściach: po skalowaniu łeb i trzpień M2 by nie weszły.
+M2_LACZENIA = {
+    '3_ramie_glowne': (4.4, 2.6),
+    '3_lokiec_silnik': (4.4, 2.6),
+    '4_przedramie_klapa': (4.2, 2.4),
+}
+# N6: otwory pod wkładki M2 (oryg. Ø3,0 -> po skalowaniu Ø2,53) -> Ø3,2; liczba otworów w części (kontrola).
+# Chwytak (6_*) ma takie same otwory, ale zostaje do fazy 2. W 3_lokiec_lacznik i 4_przedramie_silnik ścianka obok
+# otworu spada do ~0,5 mm (otwór 2 mm od krawędzi): sprawdza to otwór przy krawędzi na probka_wkladki.
+WKLADKA_M2_ORYG = 3.0
+WKLADKA_M2_OTWOR = 3.2
+WKLADKI_M2 = {'3_lokiec_lacznik': 2, '3_ramie_klapa': 4, '4_przedramie_silnik': 4}
+
+# Zadanie 6. Wzmocnienia po MES (RAMIE.md rozdz. 5).
+# 4_przedramie_klapa: występ łożyska J5 (Ø8,44) wystaje 9,3 mm z płyty 2,5 mm, a pasek osi 5 ciągnie go wzdłuż
+# przedramienia, więc płyta wokół występu się zgina. Nakładka od środka (we wnęce klapy nic nie ma: koło
+# 5_zebatka_54 zaczyna się 7 mm dalej, pasek biegnie w jego wieńcu; na zewnątrz obraca się dłoń): płyta grubsza
+# o KLAPA_NAKLADKA na |y| <= KLAPA_NAKLADKA_R (do ścianek bocznych), w kopule półkole o tym promieniu wokół osi J5
+# (kopuła to przekrój klapy obrócony wokół tej osi), dół z fazką 45° od KLAPA_NAKLADKA_DOL. Zasypuje też szczelinę
+# 0,8 mm między górnym żeberkiem występu a płytą (tam było maksimum naprężenia). Na nakładce wokół nasady występu
+# kołnierz stożkowy 45° (KLAPA_KOLNIERZ): bez niego maksimum przechodzi do ostrego narożnika występ/nakładka
+# (zapas 2,8 zamiast ≥ 3). Kołnierz kończy się przed dnem otworu wkładki w występie (0,5 mm).
+KLAPA_NAKLADKA = 2.6        # mm (płyta 2,5 -> 5,1)
+KLAPA_NAKLADKA_R = 12.0     # mm; ścianka boczna (łuk, zewnątrz wklęsły) leży przy płycie na |y| 9,9-12,7,
+                            # na wierzchu nakładki na |y| 10,8-14,0: brzeg nakładki wchodzi w nią na całej grubości
+KLAPA_NAKLADKA_DOL = 136.5  # z dolnej krawędzi nakładki (oś J5: z = 154,9; śruby M2: z = 134,7, |y| = 18,6)
+KLAPA_KOLNIERZ = 2.0        # mm, wysokość = szerokość fazki 45° wokół występu Ø8,44 na nakładce
+# 2_stojak_lewy (RAMIE.md D2, wariant b): drukowany czop łożyska J2 (Ø6,8 z warstwami w poprzek osi) miał zapas
+# tylko 1,4 nawet z zaokrągleniem R0,3 u nasady. Zamiast niego stalowy kołek Ø7 h9 (srebrzanka), wciśnięty albo
+# wklejony w otwór nieprzelotowy. Czop jest usuwany do opory (opora Ø8,44 × 0,85 zostaje, na niej opiera się
+# pierścień wewnętrzny łożyska), otwór idzie od opory w głąb stojaka. Za dnem zostaje 5,7 mm do tylnej ściany.
+# część -> (Ø czopa w oryginale, Ø otworu, głębokość otworu od opory)
+KOLEK_STALOWY = {'2_stojak_lewy': (8.2, 7.0, 12.0)}
+# 4_na_wal_silnika: otwór na wał silnika osi 4 (Ø5,05, nieprzelotowy, 13,55 mm od czoła piasty) kończył się 21,3 mm
+# od kołnierza NEMA 14, a wał ma 24 mm (kolizja w cad/zlozenie_z_zakupami.step). Pogłębienie o 3,7 mm: dno 25,0 mm
+# od kołnierza = wał 24 + ok. 1 mm luzu. Ścianka bez zmian (piasta Ø12,66: 3,8 mm wokół otworu), za dnem zostaje
+# 27,5 mm pełnej piasty i tarczy, więc przelotowy nie jest potrzebny.
+# część -> (Ø otworu, o ile pogłębić)
+POGLEBIENIE_OTWORU = {'4_na_wal_silnika': (5.05, 3.7)}
+# 4_na_wal_silnika: otwór Ø5,05 był gładkim walcem, więc moment osi 4 przenosiło tylko tarcie wału o plastik.
+# Teraz otwór D pod wał NEMA 14 z płaskiem: Ø5,05 z płaskiem na wymiarze PLASKI_WALU_D + LUZ_PLASKA (4,5 + 0,2).
+# Płask zaczyna się w głębi: od wejścia (7,75 mm od kołnierza) do POCZATEK_PLASKA_OD_KOLNIERZA otwór jest okrągły,
+# dalej do dna płask. Wał 24 mm z typowym płaskiem 15 mm ma płask od ok. 9 mm od kołnierza, więc wchodzi do końca
+# (płask w otworze 25,0 - 11,0 = 14 mm, wał potrzebuje płaska >= 13 mm). Płask dokłada materiału w otworze, ścianki
+# nie zmniejsza; skrypt sprawdza przekrojami co 1 mm wzdłuż otworu, czy ścianka piasty zostaje >= SCIANKA_PIASTY_MIN.
+# część -> Ø otworu (okrągła część profilu D)
+OTWOR_D = {'4_na_wal_silnika': 5.05}
+DNO_OTWORU_OD_KOLNIERZA = 25.0       # dno otworu po pogłębieniu (POGLEBIENIE_OTWORU, RAMIE.md D6)
+POCZATEK_PLASKA_OD_KOLNIERZA = 11.0  # od tego miejsca do dna otwór ma płask
+SCIANKA_PIASTY_MIN = 3.0
+
+# Strażnik: objętości (mm3) części prosto z build_scaled_cad.py.
+RAW_VOLUME = {
+    '1_gora_obrotowa': 112272.39, '1_gora_podstawy_nakladka': 7746.53,
+    '1_gora_podstawy_nie_obrotowa': 98100.51, '1_gora_podstawy_silnik': 14306.60,
+    '1_podstawa_duza': 82191.32, '1_podstawa_silnik_dol': 37848.02,
+    '1_zebatka_108': 62783.86, '2_laczenie_stojakow': 15745.14,
+    '2_stojak_lewy': 204445.11, '2_stojak_prawy_silnik': 162687.14,
+    '2_trzymacz_silnika': 10414.87, '2_zebatka_108': 317167.71,
+    '3_lokiec_lacznik': 42296.90, '3_lokiec_silnik': 45356.52,
+    '3_ramie_glowne': 103823.04, '3_ramie_klapa': 107432.20,
+    '3_zebatka_54': 73322.01, '4_na_wal_silnika': 10607.41,
+    '4_przedramie_klapa': 25669.06, '4_przedramie_silnik': 48000.24,
+    '4_przejscie_lokiec': 46758.88, '4_przejscie_nakladka': 15811.68,
+    '4_przejscie_przedramie': 9521.60, '5_zebatka_54': 15762.13,
+    '6_chwytak_nakladka': 9479.23, '6_chwytak_sciana': 14080.21,
+    '6_palec_bierny': 10549.84, '6_palec_serwo': 10519.64,
+    '6_trzymacz_serwa': 9427.46,
+}
+
+PKG = None
+
+
+# ---------------------------------------------------------------------------
+# Narzędzia
+# ---------------------------------------------------------------------------
+def read_step(path):
+    """Wczytuje bryłę z pliku STEP."""
+    r = STEPControl_Reader()
+    if r.ReadFile(path) != IFSelect_RetDone:
+        sys.exit(f'Nie mogę wczytać {path}')
+    r.TransferRoots()
+    return r.OneShape()
+
+
+def volume(shape):
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, g)
+    return g.Mass()
+
+
+def bbox(shape):
+    b = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape, b, False, False)
+    a, c = b.CornerMin(), b.CornerMax()
+    return c.X() - a.X(), c.Y() - a.Y(), c.Z() - a.Z()
+
+
+def solids(shape):
+    out, ex = [], TopExp_Explorer(shape, TopAbs_SOLID)
+    while ex.More():
+        out.append(ex.Current())
+        ex.Next()
+    return out
+
+
+def clean(shape):
+    """Scala ściany leżące na tej samej powierzchni i zwraca jedną bryłę."""
+    u = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    u.Build()
+    s = [x for x in solids(u.Shape()) if abs(volume(x)) > 1e-3]   # bez zdegenerowanych (V = 0) resztek
+    if len(s) != 1:
+        raise RuntimeError(f'po operacji jest {len(s)} brył zamiast 1')
+    return TopoDS.Solid(s[0])
+
+
+def one_solid(shape):
+    """Jedyna bryła wyniku operacji, bez scalania ścian (scalanie między operacjami psuło kolejne odejmowania)."""
+    s = [x for x in solids(shape) if abs(volume(x)) > 1e-3]
+    if len(s) != 1:
+        raise RuntimeError(f'po operacji jest {len(s)} brył zamiast 1')
+    return TopoDS.Solid(s[0])
+
+
+def clean_face(shape):
+    """Jedna płaska ściana z wyniku operacji 2D."""
+    u = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    u.Build()
+    ex, faces = TopExp_Explorer(u.Shape(), TopAbs_FACE), []
+    while ex.More():
+        faces.append(TopoDS.Face(ex.Current()))
+        ex.Next()
+    if len(faces) != 1:
+        raise RuntimeError(f'kontur ma {len(faces)} ścian zamiast 1')
+    return faces[0]
+
+
+def cut(shape, tools, fuzzy=0.0):
+    """Odejmuje od bryły listę narzędzi naraz (fuzzy: tolerancja sklejania bliskich powierzchni, mm)."""
+    a, t = List_TopoDS_Shape(), List_TopoDS_Shape()
+    a.Append(shape)
+    for x in tools:
+        t.Append(x)
+    op = BRepAlgoAPI_Cut()
+    op.SetArguments(a)
+    op.SetTools(t)
+    if fuzzy:
+        op.SetFuzzyValue(fuzzy)
+    op.Build()
+    if not op.IsDone():
+        raise RuntimeError('odejmowanie nie powiodło się')
+    return op.Shape()
+
+
+def fuse(shape, other):
+    op = BRepAlgoAPI_Fuse(shape, other)
+    if not op.IsDone():
+        raise RuntimeError('sumowanie nie powiodło się')
+    return op.Shape()
+
+
+def ring(r_in, r_out, z0, z1):
+    """Pierścień o osi Z."""
+    ax = gp_Ax2(gp_Pnt(0, 0, z0), gp_Dir(0, 0, 1))
+    outer = BRepPrimAPI_MakeCylinder(ax, r_out, z1 - z0).Shape()
+    inner = BRepPrimAPI_MakeCylinder(ax, r_in, z1 - z0).Shape()
+    return BRepAlgoAPI_Cut(outer, inner).Shape()
+
+
+def rotated_z(shape, deg):
+    t = gp_Trsf()
+    t.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), math.radians(deg))
+    return BRepBuilderAPI_Transform(shape, t, True).Shape()
+
+
+def is_hole(face):
+    """Czy ściana walcowa jest otworem (normalna materiału patrzy w stronę osi)?
+
+    Sama orientacja ściany nie wystarcza: w bryłach z FreeCAD-a bywa odwrócona razem z powierzchnią.
+    """
+    s = BRepAdaptor_Surface(face)
+    u = (s.FirstUParameter() + s.LastUParameter()) / 2
+    v = (s.FirstVParameter() + s.LastVParameter()) / 2
+    p, n = gp_Pnt(), gp_Vec()
+    BRepGProp_Face(face).Normal(u, v, p, n)
+    ax = s.Cylinder().Axis()
+    o, d = ax.Location(), ax.Direction()
+    w = gp_Vec(o, p)
+    radial = w - gp_Vec(d) * w.Dot(gp_Vec(d))
+    return n.Dot(radial) < 0
+
+
+def outer_cylinders(shape, d, tol=0.02):
+    """Zewnętrzne powierzchnie walcowe o osi Z przez (0,0) i średnicy d: lista (zmin, zmax)."""
+    out, ex = [], TopExp_Explorer(shape, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face(ex.Current())
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() == GeomAbs_Cylinder and not is_hole(f):
+            c = s.Cylinder()
+            ax, p = c.Axis().Direction(), c.Axis().Location()
+            if (abs(2 * c.Radius() - d) < tol and abs(abs(ax.Z()) - 1) < 1e-6
+                    and math.hypot(p.X(), p.Y()) < 1e-3):
+                b = Bnd_Box()
+                BRepBndLib.AddOptimal_s(f, b, False, False)
+                out.append((b.CornerMin().Z(), b.CornerMax().Z()))
+        ex.Next()
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Zadanie 1: zęby GT2
+# ---------------------------------------------------------------------------
+def gt2_dims(z):
+    """Średnice koła GT2: podziałowa, zewnętrzna, dna wrębu oraz odległość d rogów wrębu od osi."""
+    dp = z * GT2_SKOK / math.pi
+    do = dp - 2 * GT2_PLD
+    w = GT2_ZAB_SZER + LUZ_ZEBA
+    d = math.sqrt((do / 2) ** 2 - (w / 2) ** 2)  # rogi wrębu leżą na średnicy zewnętrznej
+    df = 2 * (d - GT2_ZAB_GLEB - LUZ_ZEBA_GLEB)
+    return dp, do, df, d
+
+
+def gt2_gap_face(z, zb):
+    """Płaski kontur jednego wrębu GT2 (na osi +X) na wysokości zb, z zapasem 0,6 mm na zewnątrz."""
+    _, _, _, d = gt2_dims(z)
+    sw = (GT2_ZAB_SZER + LUZ_ZEBA) / GT2_ZAB_SZER
+    sd = (GT2_ZAB_GLEB + LUZ_ZEBA_GLEB) / GT2_ZAB_GLEB
+
+    def pt(x, y):  # (x w poprzek, y w głąb) -> punkt 3D: promień wzdłuż +X, poprzek wzdłuż +Y
+        return gp_Pnt(d - y * sd, x * sw, zb)
+
+    half = GT2_POLOWA
+    full = half + [(-x, y) for x, y in reversed(half[:-1])]
+    arr = HArray1_gp_Pnt(1, len(full))
+    for i, (x, y) in enumerate(full, 1):
+        arr.SetValue(i, pt(x, y))
+    interp = GeomAPI_Interpolate(arr, False, 1e-7)
+    interp.Perform()
+    curve = BRepBuilderAPI_MakeEdge(interp.Curve()).Edge()
+    a, b = pt(-0.747183, 0.0), pt(0.747183, 0.0)
+    a_out, b_out = pt(-0.747183, -0.6), pt(0.747183, -0.6)
+    wire = BRepBuilderAPI_MakeWire()
+    for e in (BRepBuilderAPI_MakeEdge(b_out, b).Edge(), curve,
+              BRepBuilderAPI_MakeEdge(a, a_out).Edge(),
+              BRepBuilderAPI_MakeEdge(a_out, b_out).Edge()):
+        wire.Add(e)
+    return BRepBuilderAPI_MakeFace(wire.Wire(), True).Face()
+
+
+def gt2_ring(z, z0, z1, r_in):
+    """Pierścień z zębami GT2 (z zębów) o osi Z, od r_in do średnicy zewnętrznej, wysokość z0..z1.
+
+    Kontur liczony jest płasko (dokładne krzywe), a potem wyciągany, żeby STEP nie
+    dostał przybliżonych krzywych przecięcia.
+    """
+    _, do, _, _ = gt2_dims(z)
+    ax = gp_Ax2(gp_Pnt(0, 0, z0), gp_Dir(0, 0, 1))
+    outer = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax, do / 2)).Edge()).Wire()
+    inner = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(ax, r_in)).Edge()).Wire()
+    disk = BRepBuilderAPI_MakeFace(outer, True)
+    inner.Reverse()
+    disk.Add(inner)
+    gap = gt2_gap_face(z, z0)
+    profile = clean_face(cut(disk.Face(), [rotated_z(gap, 360.0 * i / z) for i in range(z)]))
+    return BRepPrimAPI_MakePrism(profile, gp_Vec(0, 0, z1 - z0)).Shape()
+
+
+def gt2_gear(shape, z, d_rim_orig):
+    """Zastępuje gładki wieniec (Ø d_rim_orig·27/32) wieńcem z zębami GT2."""
+    # wieniec bywa jedną ścianą (koła bez zębów) albo wieloma łukami dna wrębów (koło pośrednie)
+    # (zaokrąglenie tylko do porównania; do budowy idą dokładne wysokości, inaczej powstają mikrostopnie)
+    rims = list({(round(a, 3), round(b, 3)): (a, b)
+                 for a, b in outer_cylinders(shape, d_rim_orig * base.SCALE)}.values())
+    if len(rims) != 1:
+        raise RuntimeError(f'oczekiwano 1 wieńca fi{d_rim_orig * base.SCALE:.2f}, jest {len(rims)}')
+    z0, z1 = rims[0]
+    r_rim = d_rim_orig * base.SCALE / 2
+    _, do, df, _ = gt2_dims(z)
+    # usuń stary wieniec (i pozostawiony w nim pojedynczy ząb) tylko między kołnierzami
+    r_cut = min(r_rim, df / 2) - 0.2
+    shape = cut(shape, [ring(r_cut, do / 2 + 0.5, z0, z1)])
+    teeth = gt2_ring(z, z0, z1, r_cut - 0.2)
+    info = f'z={z} fi_podz={z * GT2_SKOK / math.pi:.3f} fi_zew={do:.3f} fi_dna={df:.3f} wieniec {z1 - z0:.2f} mm'
+    return clean(fuse(shape, teeth)), info
+
+
+def raise_flanges(shape, d_flange_orig, z):
+    """Powiększa kołnierze (Ø d_flange_orig·27/32) do KOLNIERZ_NAD_ZEBAMI ponad wierzchołki zębów."""
+    zones = outer_cylinders(shape, d_flange_orig * base.SCALE)
+    r_old = d_flange_orig * base.SCALE / 2
+    r_new = gt2_dims(z)[1] / 2 + KOLNIERZ_NAD_ZEBAMI
+    if not zones or r_new <= r_old:
+        raise RuntimeError('nie znaleziono kołnierzy do powiększenia')
+    for z0, z1 in zones:
+        shape = clean(fuse(shape, ring(r_old - 0.5, r_new, z0, z1)))
+    return shape, f'kołnierze fi{2 * r_old:.2f} -> fi{2 * r_new:.2f} ({len(zones)} szt.)'
+
+
+def zadanie1(parts):
+    """Zęby GT2 na kołach 108 i 54, wyższe kołnierze w 5_zebatka_54."""
+    notes = {}
+    for name, (z, d_rim) in KOLA_GT2.items():
+        parts[name], notes[name] = gt2_gear(parts[name], z, d_rim)
+    for name, (d_flange, z) in KOLNIERZE.items():
+        parts[name], extra = raise_flanges(parts[name], d_flange, z)
+        notes[name] += '; ' + extra
+    return notes
+
+
+# ---------------------------------------------------------------------------
+# Gniazda łożysk 607
+# ---------------------------------------------------------------------------
+def inside(shape, p):
+    c = BRepClass3d_SolidClassifier(shape, p, 1e-6)
+    return c.State() == TopAbs_IN
+
+
+def along(p, d, s, perp=None, r=0.0):
+    """Punkt p + s·d (+ r·perp)."""
+    x = [p.X() + s * d.X(), p.Y() + s * d.Y(), p.Z() + s * d.Z()]
+    if perp is not None:
+        x = [x[0] + r * perp.X(), x[1] + r * perp.Y(), x[2] + r * perp.Z()]
+    return gp_Pnt(*x)
+
+
+def find_seats(shape):
+    """Gniazda 607/608 w części: lista słowników z osią, dnem, wejściem i czołem (położenia wzdłuż osi)."""
+    # ściany walcowe na tej samej osi i o tej samej średnicy to jedno gniazdo (po cięciu bywa ich kilka)
+    groups, ex = {}, TopExp_Explorer(shape, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face(ex.Current())
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() == GeomAbs_Cylinder and is_hole(f):
+            c = s.Cylinder()
+            d = 2 * c.Radius()
+            if min(abs(d - 22.0 * base.SCALE), abs(d - GNIAZDO_607_SR)) < 0.03:
+                ax = c.Axis()
+                dv = gp_Vec(ax.Direction())
+                if (dv.X(), dv.Y(), dv.Z()) < (0, 0, 0):  # kierunek bez znaku
+                    dv = -dv
+                o = gp_Vec(ax.Location().X(), ax.Location().Y(), ax.Location().Z())
+                foot = o - dv * o.Dot(dv)  # punkt osi najbliżej początku układu
+                key = (round(d, 2),) + tuple(round(q, 2) for q in (foot.X(), foot.Y(), foot.Z(),
+                                                                    dv.X(), dv.Y(), dv.Z()))
+                s0 = o.Dot(dv) * 1.0
+                sign = 1.0 if gp_Vec(ax.Direction()).Dot(dv) > 0 else -1.0
+                a, b = sorted((s0 + sign * s.FirstVParameter(), s0 + sign * s.LastVParameter()))
+                g = groups.setdefault(key, [gp_Pnt(foot.X(), foot.Y(), foot.Z()), gp_Dir(dv), d, []])
+                g[3].append((a, b))
+        ex.Next()
+    found = {}
+    for key, (foot, dirn, d, spans) in groups.items():
+        spans.sort()
+        merged = [list(spans[0])]
+        for a, b in spans[1:]:
+            if a <= merged[-1][1] + 1e-3:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        for i, (a, b) in enumerate(merged):
+            found[key + (i,)] = (gp_Ax1(foot, dirn), a, b, d)
+    seats = []
+    for ax, v1, v2, d in found.values():
+        p, dirn = ax.Location(), ax.Direction()
+        perp = ax.Direction().Crossed(gp_Dir(1, 0, 0) if abs(dirn.X()) < 0.9 else gp_Dir(0, 1, 0))
+        r = d / 2
+        # dno: tuż za nim (bliżej osi niż ścianka gniazda) jest materiał
+        floor_hi = inside(shape, along(p, dirn, v2 + 0.3, perp, 0.8 * r))
+        floor_lo = inside(shape, along(p, dirn, v1 - 0.3, perp, 0.8 * r))
+        if floor_hi == floor_lo:
+            raise RuntimeError('gniazdo bez dna albo bez wejścia, nie poprawiam')
+        s_floor, out = (v2, -1.0) if floor_hi else (v1, 1.0)
+        s_open = v1 if floor_hi else v2
+        # czoło części: idąc od wejścia na zewnątrz, w pierścieniu poza zaokrągleniem wejścia
+        rr, s = r + 1.2, s_open
+        if not inside(shape, along(p, dirn, s - out * 0.01, perp, rr)):
+            raise RuntimeError('nie mogę znaleźć czoła części przy gnieździe')
+        step = 0.05
+        while inside(shape, along(p, dirn, s + out * step, perp, rr)):
+            s += out * step
+        lo, hi = s, s + out * step
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if inside(shape, along(p, dirn, mid, perp, rr)) else (lo, mid)
+        seats.append(dict(p=p, dirn=dirn, d=d, s_floor=s_floor, s_open=s_open,
+                          s_face=(lo + hi) / 2, out=out))
+    return seats
+
+
+def seat_blocked(shape, seat):
+    """Objętość (mm3) materiału na drodze łożyska Ø19 wsuwanego od czoła (3 mm przed nim) do dna."""
+    out, dirn = seat['out'], seat['dirn']
+    start = along(seat['p'], dirn, seat['s_face'] + out * 3.0)
+    length = abs(seat['s_face'] - seat['s_floor']) + 3.0 - 0.01
+    tool_dir = gp_Dir(-out * dirn.X(), -out * dirn.Y(), -out * dirn.Z())
+    bearing = BRepPrimAPI_MakeCylinder(gp_Ax2(start, tool_dir), LOZYSKO_607_D / 2, length).Shape()
+    return volume(BRepAlgoAPI_Common(shape, bearing).Shape())
+
+
+def seats_607(shape):
+    """Gniazda 607 wycięte od czoła części: Ø GNIAZDO_607_SR na głębokość GNIAZDO_607_GLEB.
+
+    Usuwa przy tym zaokrąglenie wejścia, które po powiększeniu gniazda zwęża wejście
+    poniżej średnicy łożyska. Po zmianie sprawdza, że łożysko wchodzi bez przeszkód.
+    Zwraca (bryła, opis).
+    """
+    seats = find_seats(shape)
+    if not seats:
+        raise RuntimeError('nie znaleziono gniazd 607')
+    tools, info = [], []
+    for st in seats:
+        out, dirn = st['out'], st['dirn']
+        depth_old = abs(st['s_face'] - st['s_floor'])
+        blocked_old = seat_blocked(shape, st)
+        tool_dir = gp_Dir(-out * dirn.X(), -out * dirn.Y(), -out * dirn.Z())
+        r = GNIAZDO_607_SR / 2
+
+        def piece(s_from, length):  # walec od s_from w głąb gniazda
+            return BRepPrimAPI_MakeCylinder(gp_Ax2(along(st['p'], dirn, s_from), tool_dir), r, length).Shape()
+
+        if abs(st['d'] - GNIAZDO_607_SR) > 0.01:  # gniazdo jeszcze w starym wymiarze: całe od nowa
+            tools.append(piece(st['s_face'] + out * 1.0, 1.0 + GNIAZDO_607_GLEB))
+        else:
+            # gniazdo ma już właściwą średnicę: narzędzie nie może pokrywać się z jego ścianą
+            # (wspólne powierzchnie psują operację), więc tylko wejście i ewentualne pogłębienie za dnem
+            entry = abs(st['s_open'] - st['s_face'])
+            if entry > 1e-4:
+                tools.append(piece(st['s_face'] + out * 1.0, 1.0 + entry))
+            extra = GNIAZDO_607_GLEB - depth_old
+            if extra > 1e-4:
+                tools.append(piece(st['s_floor'], extra))
+        info.append(f'gniazdo 607 gł. od czoła {depth_old:.2f} -> {max(depth_old, GNIAZDO_607_GLEB):.2f}, '
+                    f'przeszkoda na wejściu {blocked_old:.2f} mm3')
+    shape = clean(cut(shape, tools))
+    for st in find_seats(shape):
+        if seat_blocked(shape, st) > 1e-3:
+            raise RuntimeError('po poprawce łożysko nadal nie wchodzi do gniazda')
+    return shape, '; '.join(info) + ' -> po poprawce wejścia wolne'
+
+
+# ---------------------------------------------------------------------------
+# Zadanie 2: koło pośrednie 54/27
+# ---------------------------------------------------------------------------
+def zadanie2(parts):
+    """Koło pośrednie osi 3 z zebatka_64_32: GT2 54 i 27 zębów, gniazda 607."""
+    name, notes = '3_kolo_posrednie_54_27', []
+    s = parts[name]
+    (z54, d54) = KOLO_POSREDNIE[0]
+    rim54 = outer_cylinders(s, d54 * base.SCALE)[0]  # wieniec 54: kołnierz tylko od dołu
+    for z, d_rim in KOLO_POSREDNIE:
+        s, n = gt2_gear(s, z, d_rim)
+        notes.append(n)
+    # górny kołnierz wieńca 54: zabiera górne KOLNIERZ_GORNY_54 mm wieńca
+    _, do, df, _ = gt2_dims(z54)
+    r_fl = do / 2 + KOLNIERZ_NAD_ZEBAMI
+    top = rim54[1]
+    s = clean(fuse(s, ring(df / 2 - 0.5, r_fl, top - KOLNIERZ_GORNY_54, top)))
+    notes.append(f'górny kołnierz wieńca 54: fi{2 * r_fl:.2f} x {KOLNIERZ_GORNY_54:.1f} mm, '
+                 f'pasek ma {top - KOLNIERZ_GORNY_54 - rim54[0]:.2f} mm wieńca')
+    s, n = seats_607(s)
+    notes.append(n)
+    parts[name] = s
+    return {name: '; '.join(notes)}
+
+
+# ---------------------------------------------------------------------------
+# Zadanie 3: łożyska 607 (gniazda i czopy)
+# ---------------------------------------------------------------------------
+def axis_ring(p, dirn, s0, s1, r_in, r_out):
+    """Pierścień o osi (p, dirn) między położeniami s0 < s1 wzdłuż osi."""
+    ax = gp_Ax2(along(p, dirn, s0), dirn)
+    outer = BRepPrimAPI_MakeCylinder(ax, r_out, s1 - s0).Shape()
+    if r_in <= 0:
+        return outer
+    return BRepAlgoAPI_Cut(outer, BRepPrimAPI_MakeCylinder(ax, r_in, s1 - s0).Shape()).Shape()
+
+
+def resize_pins(shape, d_orig, d_new):
+    """Zmienia średnicę czopów (Ø d_orig·27/32) na d_new. Wolny koniec czopu jest dłuższy o 1 mm w narzędziu,
+    żeby nie zostawić stopnia na fazie. Zwraca (bryła, liczba czopów, długość)."""
+    d_old = d_orig * base.SCALE
+    found, ex = {}, TopExp_Explorer(shape, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face(ex.Current())
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and not is_hole(f) and abs(2 * a.Cylinder().Radius() - d_old) < 0.03:
+            ax = a.Cylinder().Axis()
+            v1, v2 = sorted((a.FirstVParameter(), a.LastVParameter()))
+            c = along(ax.Location(), ax.Direction(), (v1 + v2) / 2)
+            found.setdefault(tuple(round(q, 1) for q in (c.X(), c.Y(), c.Z())), (ax, v1, v2))
+        ex.Next()
+    if not found:
+        raise RuntimeError(f'nie znaleziono czopa fi{d_old:.2f}')
+    r_old, r_new = d_old / 2, d_new / 2
+    lengths = []
+    for ax, v1, v2 in found.values():
+        p, dirn = ax.Location(), ax.Direction()
+        perp = dirn.Crossed(gp_Dir(1, 0, 0) if abs(dirn.X()) < 0.9 else gp_Dir(0, 1, 0))
+        free1 = not inside(shape, along(p, dirn, v1 - 0.05, perp, r_old + 0.2))
+        free2 = not inside(shape, along(p, dirn, v2 + 0.05, perp, r_old + 0.2))
+        s0, s1 = v1 - (1.0 if free1 else 0.0), v2 + (1.0 if free2 else 0.0)
+        if r_new < r_old:
+            shape = clean(cut(shape, [axis_ring(p, dirn, s0, s1, r_new, r_old + 0.3)]))
+        else:
+            shape = clean(fuse(shape, axis_ring(p, dirn, v1, v2, r_old - 0.3, r_new)))
+        lengths.append(v2 - v1)
+    return shape, len(found), lengths
+
+
+def zadanie3(parts):
+    """Gniazda 607 bez zwężenia na wejściu, czopy i tulejki Ø 7 - LUZ_CZOPU."""
+    notes = {}
+    for name in GNIAZDA_607:
+        s = parts[name]
+        seats = find_seats(s)
+        bad = [st for st in seats if seat_blocked(s, st) > 1e-3
+               or abs(st['s_face'] - st['s_floor']) < GNIAZDO_607_GLEB - 0.01]
+        if bad:
+            parts[name], notes[name] = seats_607(s)
+        else:
+            print(f'  {name}: {len(seats)} gniazd(a) 607 w porządku (łożysko wchodzi, gł. >= {GNIAZDO_607_GLEB})')
+    d_new = LOZYSKO_607_d - LUZ_CZOPU
+    for name, d_orig in CZOPY.items():
+        parts[name], n, lengths = resize_pins(parts[name], d_orig, d_new)
+        note = (f'czop fi{d_orig * base.SCALE:.2f} -> fi{d_new:.2f} ({n} szt., dł. '
+                + ', '.join(f'{x:.2f}' for x in lengths) + ' mm)')
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+    # tulejka = szerokość łożyska (zasada z oryginału: 7 mm przy 608), wydłużona od płaskiego dołu (z = 0)
+    name = 'tulejka_lozyska_607'
+    s = parts[name]
+    bore = min(2 * BRepAdaptor_Surface(f).Cylinder().Radius() for f in faces(s)
+               if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and is_hole(f))
+    zmin = min_z(s)
+    h0 = bbox(s)[2]
+    extra = TULEJKA_DL - h0
+    if abs(extra) > 1e-6:
+        s = clean(fuse(s, ring(bore / 2, (LOZYSKO_607_d - LUZ_CZOPU) / 2, zmin - extra, zmin)))
+        t = gp_Trsf()
+        t.SetTranslation(gp_Vec(0, 0, extra))
+        s = TopoDS.Solid(BRepBuilderAPI_Transform(s, t, True).Shape())
+    parts[name] = s
+    notes[name] += f'; długość {h0:.2f} -> {TULEJKA_DL:.2f} mm (= szerokość łożyska)'
+    return notes
+
+
+def faces(shape):
+    out, ex = [], TopExp_Explorer(shape, TopAbs_FACE)
+    while ex.More():
+        out.append(TopoDS.Face(ex.Current()))
+        ex.Next()
+    return out
+
+
+def min_z(shape):
+    b = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape, b, False, False)
+    return b.CornerMin().Z()
+
+
+# ---------------------------------------------------------------------------
+# Zadanie 4: bieżnie kulkowe pod kulki 4 mm
+# ---------------------------------------------------------------------------
+def fuse_many(shape, tools):
+    a, t = List_TopoDS_Shape(), List_TopoDS_Shape()
+    a.Append(shape)
+    for x in tools:
+        t.Append(x)
+    op = BRepAlgoAPI_Fuse()
+    op.SetArguments(a)
+    op.SetTools(t)
+    op.Build()
+    if not op.IsDone():
+        raise RuntimeError('sumowanie nie powiodło się')
+    return op.Shape()
+
+
+def vertices(shape):
+    out, ex = [], TopExp_Explorer(shape, TopAbs_VERTEX)
+    while ex.More():
+        out.append(BRep_Tool.Pnt_s(TopoDS.Vertex(ex.Current())))
+        ex.Next()
+    return out
+
+
+class Frame:
+    """Układ bieżni: oś (O, Z), promień R okręgu środków kulek, U kierunek promieniowy, Zm w stronę materiału."""
+
+    def __init__(self, O, Z, R, Zm_sign=1.0):
+        self.O, self.Z, self.R = O, gp_Vec(Z.X(), Z.Y(), Z.Z()).Normalized(), R
+        a = gp_Vec(1, 0, 0) if abs(self.Z.X()) < 0.9 else gp_Vec(0, 1, 0)
+        self.U = self.Z.Crossed(a).Normalized()
+        self.Zm = self.Z.Multiplied(Zm_sign)
+
+    def xh(self, p):
+        w = gp_Vec(self.O, p)
+        h = w.Dot(self.Zm)
+        return (w - self.Zm.Multiplied(h)).Magnitude() - self.R, h
+
+    def pnt(self, x, h):
+        v = self.U.Multiplied(self.R + x) + self.Zm.Multiplied(h)
+        return gp_Pnt(self.O.X() + v.X(), self.O.Y() + v.Y(), self.O.Z() + v.Z())
+
+
+def groove_solid(fr, ro, apex, h_f, ext):
+    """Bryła obrotowa rowka: łuk ro wokół środka kulki, daszek DACH_KAT ze szczytem w apex (h w stronę materiału).
+    Zamknięta płaszczyzną czoła h_f (ext = 0) albo przedłużona o ext na zewnątrz (narzędzie do wycinania)."""
+    b = math.radians(DACH_KAT)
+    s = apex * math.cos(b) - math.sqrt((apex * math.cos(b)) ** 2 - apex ** 2 + ro ** 2)
+    xv, hv = s * math.sin(b), apex - s * math.cos(b)
+    xe = math.sqrt(ro ** 2 - h_f ** 2)
+
+    def arc(p0, p1):
+        a0, a1 = math.atan2(p0[1], p0[0]), math.atan2(p1[1], p1[0])
+        m = (a0 + a1) / 2
+        return GC_MakeArcOfCircle(fr.pnt(*p0), fr.pnt(ro * math.cos(m), ro * math.sin(m)), fr.pnt(*p1)).Value()
+
+    def seg(p0, p1):
+        return GC_MakeSegment(fr.pnt(*p0), fr.pnt(*p1)).Value()
+
+    A, B, C, D, E = (-xe, h_f), (-xv, hv), (0.0, apex), (xv, hv), (xe, h_f)
+    curves = [arc(A, B), seg(B, C), seg(C, D), arc(D, E)]
+    if ext > 0:
+        E2, A2 = (xe, h_f - ext), (-xe, h_f - ext)
+        curves += [seg(E, E2), seg(E2, A2), seg(A2, A)]
+    else:
+        curves += [seg(E, A)]
+    w = BRepBuilderAPI_MakeWire()
+    for c in curves:
+        w.Add(BRepBuilderAPI_MakeEdge(c).Edge())
+    face = BRepBuilderAPI_MakeFace(w.Wire(), True).Face()
+    return BRepPrimAPI_MakeRevol(face, gp_Ax1(fr.O, gp_Dir(fr.Z)), 2 * math.pi).Shape()
+
+
+def find_grooves(shape):
+    """Rowki z oryginału: pary ścian torusa o promieniu BIEZNIA_R_ORYG·skala. Zwraca listę (Frame, apex, h_f)."""
+    ro = BIEZNIA_R_ORYG * base.SCALE
+    groups = {}
+    for f in faces(shape):
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() != GeomAbs_Torus or abs(s.Torus().MinorRadius() - ro) > 0.01:
+            continue
+        t = s.Torus()
+        l, d = t.Axis().Location(), t.Axis().Direction()
+        k = (round(l.X(), 2), round(l.Y(), 2), round(l.Z(), 2), round(t.MajorRadius(), 2))
+        groups.setdefault(k, (l, d, t.MajorRadius(), []))[3].append(f)
+    out = []
+    for l, d, R, fs in groups.values():
+        fr = Frame(l, d, R)
+        pts = [fr.xh(p) for f in fs for p in vertices(f)]
+        top = [p for p in pts if abs(p[0]) < 1.0]      # połączenie łuku z daszkiem
+        edge = [p for p in pts if abs(p[0]) > 1.5]     # brzeg rowka na czole
+        if not top or not edge:
+            raise RuntimeError('nie rozpoznano profilu rowka')
+        sign = 1.0 if top[0][1] > 0 else -1.0
+        fr = Frame(l, d, R, sign)
+        xv, hv = abs(top[0][0]), abs(top[0][1])
+        apex = hv + xv / math.tan(math.radians(DACH_KAT))
+        h_f = sum(abs(p[1]) for p in edge) / len(edge)
+        out.append((fr, apex, h_f))
+    return out
+
+
+def regroove(shape, name):
+    """Rowek R 2,7·skala -> R (KULKA_D/2 + LUZ_KULKI), ten sam środek łuku, czoło i proporcje daszka."""
+    ro_old = BIEZNIA_R_ORYG * base.SCALE
+    ro_new = KULKA_D / 2 + LUZ_KULKI
+    notes = []
+    for fr, apex, h_f in find_grooves(shape):
+        v0 = volume(shape)
+        old = groove_solid(fr, ro_old, apex, h_f, 0)
+        fill = groove_solid(fr, ro_old + 0.01, apex + 0.01, h_f, 0)   # zachodzi 0,01 mm w materiał
+        shape = one_solid(fuse(shape, fill))
+        dv = volume(shape) - v0
+        if abs(dv - volume(old)) > 0.03 * volume(old):
+            raise RuntimeError(f'{name}: zasypanie rowka dodało {dv:.1f} mm3, rowek ma {volume(old):.1f}')
+        shape = one_solid(cut(shape, [groove_solid(fr, ro_new, apex * ro_new / ro_old, h_f, 0.3)]))
+        notes.append(f'rowek R{fr.R:.2f}: promień {ro_old:.3f} -> {ro_new:.2f}')
+    if not notes:
+        raise RuntimeError(f'{name}: nie znaleziono rowka')
+    return clean(shape), notes
+
+
+def circle_3pts(pts):
+    """Oś i promień okręgu przez środki kieszeni (wzór jest dokładny, wystarczą 3 dobrze rozłożone punkty)."""
+    p0 = pts[0]
+    p1 = max(pts, key=lambda p: p.Distance(p0))
+    u = gp_Vec(p0, p1)
+    p2 = max(pts, key=lambda p: gp_Vec(p0, p).Crossed(u).Magnitude())
+    a, b = gp_Vec(p0, p1), gp_Vec(p0, p2)
+    n = a.Crossed(b)
+    # środek okręgu opisanego na trójkącie (względem p0)
+    c = (b.Crossed(n).Multiplied(a.SquareMagnitude()) + n.Crossed(a).Multiplied(b.SquareMagnitude())) \
+        .Multiplied(1 / (2 * n.SquareMagnitude()))
+    O = gp_Pnt(p0.X() + c.X(), p0.Y() + c.Y(), p0.Z() + c.Z())
+    return O, gp_Dir(n), O.Distance(p0)
+
+
+def face_offset(shape, c, Zv):
+    """Odległość od środka kieszeni do czoła części wzdłuż osi i strona materiału (+1/-1)."""
+    for sign in (1.0, -1.0):
+        d = Zv.Multiplied(sign)
+        if inside(shape, gp_Pnt(c.X() + d.X(), c.Y() + d.Y(), c.Z() + d.Z())):
+            lo, hi = 0.0, 1.0
+            for _ in range(30):
+                m = (lo + hi) / 2
+                q = gp_Pnt(c.X() + d.X() * m, c.Y() + d.Y() * m, c.Z() + d.Z() * m)
+                lo, hi = (lo, m) if inside(shape, q) else (m, hi)
+            return hi, sign
+    return None, None
+
+
+def pocket_full(shape, c):
+    """Czy w kieszeni o środku c jest materiał (część wspólna z kulą R 1 mm)."""
+    return volume(BRepAlgoAPI_Common(shape, BRepPrimAPI_MakeSphere(c, 1.0).Shape()).Shape()) > 1e-3
+
+
+def pocket_sphere(fr, c, r):
+    """Kula kieszeni z osią wzdłuż osi bieżni i szwem w płaszczyźnie promieniowej (tak samo dla każdej kieszeni).
+    Kula z domyślną osią Z dawała w 1_gora_podstawy_nie_obrotowa 12 kieszeni z nieprzyciętą sferą (zła bryła)."""
+    w = gp_Vec(fr.O, c)
+    radial = w - fr.Z.Multiplied(w.Dot(fr.Z))
+    return BRepPrimAPI_MakeSphere(gp_Ax2(c, gp_Dir(fr.Z), gp_Dir(radial)), r).Shape()
+
+
+def cut_pockets(shape, name, fr, cs, r):
+    """Wycina kule; kieszeń, którą operacja zbiorcza po cichu pominęła (zdarzyło się w 1_gora_obrotowa, kieszeń
+    naprzeciw zarodka), wycina pojedynczo z tolerancją fuzzy 0,001 mm (potem 0,01)."""
+    shape = one_solid(cut(shape, [pocket_sphere(fr, c, r) for c in cs]))
+    for c in cs:
+        for fz in (1e-3, 1e-2):
+            if not pocket_full(shape, c):
+                break
+            shape = one_solid(cut(shape, [pocket_sphere(fr, c, r)], fuzzy=fz))
+        if pocket_full(shape, c):
+            raise RuntimeError(f'{name}: kieszeń nie została wycięta')
+    return shape
+
+
+def repocket(shape, name, centers_orig, kolnierzyk, ro_new):
+    """Kieszenie: zasypuje zarodek z migawki, dokłada kołnierzyki i wycina kule ro_new w miejscach z FCStd."""
+    S = base.SCALE
+    ro_old = BIEZNIA_R_ORYG * S
+    cs = [gp_Pnt(p.X() * S, p.Y() * S, p.Z() * S) for p in centers_orig]
+    O, n, R = circle_3pts(cs)
+    Zv = gp_Vec(n.X(), n.Y(), n.Z())
+    offs = [face_offset(shape, c, Zv) for c in cs]
+    good = sorted(o for o in offs if o[0] is not None)
+    h_f, sign = good[len(good) // 2]
+    if sum(1 for o in offs if o[0] is not None and abs(o[0] - h_f) < 0.01 and o[1] == sign) < len(cs) - 2:
+        raise RuntimeError(f'{name}: czoło przy kieszeniach nie jest płaskie: {offs[:5]}')
+    fr = Frame(O, n, R, sign)
+    def angle(p):
+        u = gp_Vec(fr.O, p)
+        return math.atan2(u.Dot(fr.Z.Crossed(fr.U)), u.Dot(fr.U))
+
+    def adiff(a1, a2):
+        return abs((a1 - a2 + math.pi) % (2 * math.pi) - math.pi)
+
+    angs = [angle(c) for c in cs]
+    pitch = min(adiff(a1, a2) for i, a1 in enumerate(angs) for a2 in angs[i + 1:])
+    # zarodek kieszeni z migawki (kula R 2,7·skala): musi leżeć w jednym z miejsc wzoru
+    seeds = {}
+    for f in faces(shape):
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() == GeomAbs_Sphere and abs(s.Sphere().Radius() - ro_old) < 0.01:
+            c = s.Sphere().Location()
+            seeds[(round(c.X(), 3), round(c.Y(), 3), round(c.Z(), 3))] = c
+    for c in seeds.values():
+        x, h = fr.xh(c)
+        if abs(x) > 0.05 or abs(h) > 0.05 or min(adiff(angle(c), a) for a in angs) > 0.002:
+            raise RuntimeError(f'{name}: kieszeń z migawki nie leży w miejscu wzoru ({x:.3f}, {h:.3f})')
+    # 0. zarodek (kieszeń z migawki): zastąpić obróconym fragmentem części z miejsca sąsiedniej kieszeni
+    #    (w migawce sąsiednie miejsca są jeszcze pełne), zanim cokolwiek innego zmienimy
+    for c in seeds.values():
+        a_s = angle(c)
+        a_nb = min((a for a in angs if adiff(a, a_s) > 0.5 * pitch), key=lambda a: adiff(a, a_s))
+        nb = [q for q in cs if adiff(angle(q), a_nb) < 1e-6][0]
+        t = None
+        for a in (a_s - a_nb, a_nb - a_s):
+            tt = gp_Trsf()
+            tt.SetRotation(gp_Ax1(fr.O, gp_Dir(fr.Z)), a)
+            if nb.Transformed(tt).Distance(c) < 0.01:
+                t = tt
+        if t is None:
+            raise RuntimeError(f'{name}: nie trafiono obrotem w zarodek')
+        donor = BRepBuilderAPI_Transform(shape, t, True).Shape()
+        region = BRepPrimAPI_MakeSphere(c, ro_old + 0.05).Shape()
+        patch = BRepAlgoAPI_Common(donor, region).Shape()
+        shape = clean(fuse(one_solid(cut(shape, [region])), patch))
+        if pocket_full(shape, c) is False:
+            raise RuntimeError(f'{name}: zarodek nie został zasypany')
+    # 1. zarodek kołnierzyka z migawki (wystaje ponad czoło) -> zdjąć
+    w, hc, half = (k * S for k in KOLNIERZYK)
+    plane = fr.pnt(-R, h_f)          # punkt osi na płaszczyźnie czoła
+    v0 = volume(shape)
+    ring = axis_ring(plane, gp_Dir(fr.Zm.Reversed()), 0.002, hc + 0.3, R - w / 2 - 0.3, R + w / 2 + 0.3)
+    # szew walca obrócony między kieszenie (szew przechodzący przez środek kieszeni psuł potem jej wycięcie)
+    rs = gp_Trsf()
+    rs.SetRotation(gp_Ax1(fr.O, gp_Dir(fr.Z)), angs[0] + pitch / 2 - 1.234)
+    ring = BRepBuilderAPI_Transform(ring, rs, True).Shape()
+    shape = one_solid(cut(shape, [ring]))
+    removed = v0 - volume(shape)
+    if removed > 2 * w * hc * 2 * half:
+        raise RuntimeError(f'{name}: nad czołem przy kieszeniach zdjęto {removed:.1f} mm3 (za dużo, coś tam jest)')
+    # 2. kołnierzyki: pierścień w ± pół-kąta wokół każdej kieszeni, od czoła na zewnątrz
+    if kolnierzyk:
+        th = math.atan(half / (R - w / 2))
+        u0 = gp_Vec(fr.O, cs[0])
+        u0 = (u0 - fr.Zm.Multiplied(u0.Dot(fr.Zm))).Normalized()
+        fr0 = Frame(fr.O, gp_Dir(fr.Z), R, 1.0)
+        fr0.Zm = fr.Zm
+        rot = gp_Trsf()
+        rot.SetRotation(gp_Ax1(fr.O, gp_Dir(fr.Z)), -th)
+        fr0.U = u0.Transformed(rot)
+        top = h_f + 0.01            # 0,01 mm w materiał: zakładka zamiast styku płaszczyzn
+        pts = [fr0.pnt(-w / 2, top), fr0.pnt(w / 2, top), fr0.pnt(w / 2, h_f - hc), fr0.pnt(-w / 2, h_f - hc)]
+        wire = BRepBuilderAPI_MakeWire()
+        for i in range(4):
+            wire.Add(BRepBuilderAPI_MakeEdge(pts[i], pts[(i + 1) % 4]).Edge())
+        sector = BRepPrimAPI_MakeRevol(BRepBuilderAPI_MakeFace(wire.Wire(), True).Face(),
+                                       gp_Ax1(fr.O, gp_Dir(fr.Z)), 2 * th).Shape()
+        collars = []
+        for c in cs:
+            u = gp_Vec(fr.O, c)
+            u = (u - fr.Zm.Multiplied(u.Dot(fr.Zm))).Normalized()
+            ang = math.atan2(u0.Crossed(u).Dot(fr.Z), u0.Dot(u))
+            t = gp_Trsf()
+            t.SetRotation(gp_Ax1(fr.O, gp_Dir(fr.Z)), ang)
+            collars.append(BRepBuilderAPI_Transform(sector, t, True).Shape())
+        shape = clean(fuse_many(shape, collars))
+    # 3. kieszenie
+    shape = cut_pockets(shape, name, fr, cs, ro_new)
+    if any(pocket_full(shape, c) for c in cs):
+        shape = cut_pockets(shape, name, fr, cs, ro_new)
+    note = (f'{len(cs)} kieszeni R{ro_new:.2f} na okręgu R{R:.2f}' + (' w kołnierzykach' if kolnierzyk else '')
+            + (f' (zarodek z migawki zastąpiony: {len(seeds)}, zdjęto {removed:.1f} mm3 nad czołem)'))
+    for fa in faces(shape):
+        a = BRepAdaptor_Surface(fa)
+        if a.GetType() == GeomAbs_Sphere:
+            u0, u1, v0, v1 = BRepTools.UVBounds_s(fa)
+            if u1 - u0 > 6.28 and v1 - v0 > 3.14:
+                raise RuntimeError(f'{name}: nieprzycięta sfera kieszeni (zła bryła)')
+    # bez scalania ścian na końcu: scalone sfery kieszeni (zakres u > 2π) po zapisie do STEP
+    # odwracały się w kulki materiału
+    return one_solid(shape), note, (fr, h_f, cs)
+
+
+def pocket_centers(fcstd, body):
+    s = base.load(fcstd, body).Located(TopLoc_Location())
+    out = {}
+    for f in faces(s):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Sphere and abs(a.Sphere().Radius() - BIEZNIA_R_ORYG) < 0.01:
+            c = a.Sphere().Location()
+            out[(round(c.X(), 4), round(c.Y(), 4), round(c.Z(), 4))] = c
+    return list(out.values())
+
+
+def zadanie4(parts):
+    notes = {}
+    ro_new = KULKA_D / 2 + LUZ_KULKI
+    for name in ROWKI:
+        parts[name], n = regroove(parts[name], name)
+        notes[name] = '; '.join(n)
+    for name, (fcstd, body, kol) in KIESZENIE.items():
+        parts[name], note, _ = repocket(parts[name], name, pocket_centers(fcstd, body), kol, ro_new)
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+    return notes
+
+
+# ---------------------------------------------------------------------------
+# Zadanie 5: śruby (kanały nakrętek, połączenia M2)
+# ---------------------------------------------------------------------------
+def widen_slots(shape, name, w_old, w_new):
+    """Kanał między dwiema równoległymi ścianami (szerokość w_old) poszerzany symetrycznie do w_new."""
+    pl = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() != GeomAbs_Plane:
+            continue
+        g = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(f, g)
+        if g.Mass() > 150:
+            continue
+        u = (a.FirstUParameter() + a.LastUParameter()) / 2
+        v = (a.FirstVParameter() + a.LastVParameter()) / 2
+        pt, nv = gp_Pnt(), gp_Vec()
+        BRepGProp_Face(f).Normal(u, v, pt, nv)      # na zewnątrz materiału, czyli do środka kanału
+        pl.append((nv.Normalized(), g.CentreOfMass(), f))
+    walls = []
+    for i in range(len(pl)):
+        for j in range(i + 1, len(pl)):
+            a, b = pl[i], pl[j]
+            if a[0].Dot(b[0]) > -0.9999:
+                continue
+            w = gp_Vec(a[1], b[1])
+            dist = w.Dot(a[0])
+            if dist <= 0 or abs(dist - w_old) > 0.05 or (w - a[0].Multiplied(dist)).Magnitude() > 4:
+                continue
+            walls += [a, b]
+    if not walls:
+        raise RuntimeError(f'{name}: nie znaleziono kanału nakrętki')
+    d = (w_new - w_old) / 2
+    tools = [BRepPrimAPI_MakePrism(f, n.Multiplied(-d)).Shape() for n, _, f in walls]
+    return one_solid(cut(shape, tools)), len(walls) // 2
+
+
+def enlarge_holes(shape, name, d_old, d_new, coaxial_with=None, ext=0.3, min_depth=0.0):
+    """Powiększa otwory Ø d_old do d_new (tylko te współosiowe z otworem Ø coaxial_with, jeśli podano).
+    Narzędzie wychodzi ext mm poza koniec otworu, jeśli za nim jest pusto. Otwory płytsze niż min_depth pomija
+    (gniazdo głębokie na 0,03 mm to tylko ślad: łeb i tak leży na powierzchni)."""
+    if coaxial_with is not None and not isinstance(coaxial_with, (tuple, list)):
+        coaxial_with = (coaxial_with,)
+    holes = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and is_hole(f):
+            holes.append((2 * a.Cylinder().Radius(), a.Cylinder().Axis(), f))
+    out = 0
+    done = []
+    for d, ax, f in holes:
+        if abs(d - d_old) > 0.02:
+            continue
+        p, dirn = ax.Location(), ax.Direction()
+        key = None
+        for q, dq in done:
+            w = gp_Vec(q, p)
+            if abs(gp_Vec(dq).Dot(gp_Vec(dirn))) > 0.999 and (w - gp_Vec(dq).Multiplied(w.Dot(gp_Vec(dq)))).Magnitude() < 0.05:
+                key = q
+        if key is not None:
+            continue
+        if coaxial_with is not None:
+            ok = False
+            for d2, ax2, _ in holes:
+                w = gp_Vec(p, ax2.Location())
+                if min(abs(d2 - cw) for cw in coaxial_with) < 0.02 \
+                        and abs(gp_Vec(dirn).Dot(gp_Vec(ax2.Direction()))) > 0.999 \
+                        and (w - gp_Vec(dirn).Multiplied(w.Dot(gp_Vec(dirn)))).Magnitude() < 0.05:
+                    ok = True
+            if not ok:
+                continue
+        done.append((p, dirn))
+        # zakres wzdłuż osi: wszystkie ściany tego otworu
+        ts = []
+        for d3, ax3, f3 in holes:
+            w = gp_Vec(p, ax3.Location())
+            if abs(d3 - d_old) < 0.02 and abs(gp_Vec(dirn).Dot(gp_Vec(ax3.Direction()))) > 0.999 \
+                    and (w - gp_Vec(dirn).Multiplied(w.Dot(gp_Vec(dirn)))).Magnitude() < 0.05:
+                ts += [gp_Vec(p, v).Dot(gp_Vec(dirn)) for v in vertices(f3)]
+        s0, s1 = min(ts), max(ts)
+        if s1 - s0 < min_depth:
+            continue
+        perp = gp_Dir(gp_Vec(dirn).Crossed(gp_Vec(1, 0, 0) if abs(dirn.X()) < 0.9 else gp_Vec(0, 1, 0)))
+        r_probe = d_old / 2 + 0.05
+        if not inside(shape, along(p, dirn, s0 - 0.15, perp, r_probe)):
+            s0 -= ext
+        if not inside(shape, along(p, dirn, s1 + 0.15, perp, r_probe)):
+            s1 += ext
+        shape = one_solid(cut(shape, [axis_ring(p, dirn, s0, s1, 0, d_new / 2)]))
+        out += 1
+    return shape, out
+
+
+def zadanie5(parts):
+    S = base.SCALE
+    notes = {}
+    w_new = NAKRETKA_M4_S + LUZ_NAKRETKI
+    for name in KANALY_NAKRETEK:
+        parts[name], n = widen_slots(parts[name], name, KANAL_NAKRETKI_ORYG * S, w_new)
+        notes[name] = f'kanał nakrętki {KANAL_NAKRETKI_ORYG * S:.2f} -> {w_new:.2f} (nakrętka M4) x{n}'
+    head = LEB_M2 + 2 * LUZ_LBA
+    for name, (d_head, d_clear) in M2_LACZENIA.items():
+        s, n1 = enlarge_holes(parts[name], name, d_head * S, head, coaxial_with=d_clear * S, min_depth=0.3)
+        s, n2 = enlarge_holes(s, name, d_clear * S, PRZELOT_M2, coaxial_with=(head, d_head * S))
+        if n1 == 0 or n2 < n1:
+            raise RuntimeError(f'{name}: połączenia M2: łby {n1}, przeloty {n2}')
+        parts[name] = s
+        note = (f'M2: gniazdo łba fi{d_head * S:.2f} -> {head:.2f} (x{n1}), przelot fi{d_clear * S:.2f} -> '
+                f'{PRZELOT_M2:.2f} (x{n2})')
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+    for name, k in WKLADKI_M2.items():
+        s, n = enlarge_holes(parts[name], name, WKLADKA_M2_ORYG * S, WKLADKA_M2_OTWOR)
+        if n != k:
+            raise RuntimeError(f'{name}: otwory pod wkładki M2: {n}, oczekiwano {k}')
+        parts[name] = s
+        note = f'otwory pod wkładki M2 fi{WKLADKA_M2_ORYG * S:.2f} -> {WKLADKA_M2_OTWOR:.2f} (x{n}, N6)'
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+    return notes
+
+
+def nakladka_klapy(shape):
+    """Nakładka na płycie 4_przedramie_klapa wokół występu łożyska J5 (patrz KLAPA_NAKLADKA)."""
+    wyst = [BRepAdaptor_Surface(f) for f in faces(shape)]
+    wyst = [(a, f) for a, f in zip(wyst, faces(shape)) if a.GetType() == GeomAbs_Cylinder and not is_hole(f)
+            and abs(2 * a.Cylinder().Radius() - 10.0 * base.SCALE) < 0.03
+            and abs(a.Cylinder().Axis().Direction().X()) > 0.999]
+    if len(wyst) != 1:
+        raise RuntimeError(f'4_przedramie_klapa: występ łożyska J5: {len(wyst)} ścian')
+    a, f = wyst[0]
+    b = Bnd_Box()
+    BRepBndLib.Add_s(f, b)
+    x0 = b.CornerMin().X()                      # płyta od środka (nasada występu)
+    c = a.Cylinder().Axis().Location()
+    y0, z0 = c.Y(), c.Z()
+    t, r, zd = KLAPA_NAKLADKA, KLAPA_NAKLADKA_R, KLAPA_NAKLADKA_DOL
+    xa = x0 - 0.1                               # zachodzi 0,1 mm w płytę
+    prof = [(xa, zd), (x0 + t, zd + t + 0.1), (x0 + t, z0), (xa, z0)]
+    w = BRepBuilderAPI_MakeWire()
+    for p, q in zip(prof, prof[1:] + prof[:1]):
+        w.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(p[0], y0 - r, p[1]), gp_Pnt(q[0], y0 - r, q[1])).Edge())
+    prism = BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(w.Wire()).Face(), gp_Vec(0, 2 * r, 0)).Shape()
+    dysk = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(xa, y0, z0), gp_Dir(1, 0, 0)), r, x0 + t - xa).Shape()
+    k, rw = KLAPA_KOLNIERZ, a.Cylinder().Radius()
+    stozek = BRepPrimAPI_MakeCone(gp_Ax2(gp_Pnt(x0 + t - 0.1, y0, z0), gp_Dir(1, 0, 0)), rw + k + 0.1, rw,
+                                  k + 0.1).Shape()
+    v0 = volume(shape)
+    s = clean(fuse(fuse(fuse(shape, prism), dysk), stozek))
+    return s, f'nakładka {t:.1f} mm na płycie przy J5 (płyta {x0:.2f} -> {x0 + t:.2f}, |y| <= {r:.0f}, ' \
+              f'z >= {zd:.1f}) + kołnierz 45° {k:.1f} mm wokół występu, +{(volume(s) - v0) / 1000:.2f} cm3'
+
+
+def otwor_na_kolek(shape, d_orig, d_otw, gleb):
+    """Usuwa drukowany czop Ø d_orig·27/32 (od opory do wolnego końca, z zaokrągleniem końca) i wycina otwór
+    nieprzelotowy Ø d_otw na głębokość gleb od opory, w osi czopu."""
+    d_old = d_orig * base.SCALE
+    found = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and not is_hole(f) and abs(2 * a.Cylinder().Radius() - d_old) < 0.03:
+            found.append((a.Cylinder().Axis(), *sorted((a.FirstVParameter(), a.LastVParameter()))))
+    if len(found) != 1:
+        raise RuntimeError(f'czop fi{d_old:.2f}: znaleziono {len(found)} (oczekiwano 1)')
+    ax, v1, v2 = found[0]
+    p, dirn = ax.Location(), ax.Direction()
+    perp = dirn.Crossed(gp_Dir(1, 0, 0) if abs(dirn.X()) < 0.9 else gp_Dir(0, 1, 0))
+    r_old = d_old / 2
+    free1 = not inside(shape, along(p, dirn, v1 - 0.05, perp, r_old + 0.2))
+    free2 = not inside(shape, along(p, dirn, v2 + 0.05, perp, r_old + 0.2))
+    if free1 == free2:
+        raise RuntimeError('czop: nie da się ustalić, który koniec jest wolny')
+    if free1:                     # oś od nasady w stronę wolnego końca
+        dirn, v1, v2 = dirn.Reversed(), -v2, -v1
+    # czop (z zaokrągleniem końca) wycięty pierścieniem do r_old + 0,3, od opory do 1 mm za koniec
+    shape = clean(cut(shape, [axis_ring(p, dirn, v1, v2 + 1.0, 0.0, r_old + 0.3)]))
+    # otwór: od 1 mm przed oporą (tam już pusto) do gleb w głąb
+    shape = one_solid(clean(cut(shape, [axis_ring(p, dirn, v1 - gleb, v1 + 1.0, 0.0, d_otw / 2)])))
+    o = along(p, dirn, v1)
+    return shape, (f'czop fi{d_old:.2f} x {v2 - v1:.2f} usunięty, otwór na stalowy kołek fi{d_otw:.1f} x '
+                   f'{gleb:.0f} mm od opory ({o.X():.2f}, {o.Y():.2f}, {o.Z():.2f})')
+
+
+def poglebienie(shape, d, extra):
+    """Pogłębia jedyny nieprzelotowy otwór Ø d o extra mm (dno płaskie jak wcześniej)."""
+    found = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and is_hole(f) and abs(2 * a.Cylinder().Radius() - d) < 0.01:
+            found.append((a.Cylinder().Axis(), *sorted((a.FirstVParameter(), a.LastVParameter()))))
+    if len(found) != 1:
+        raise RuntimeError(f'otwór fi{d:.2f}: znaleziono {len(found)} (oczekiwano 1)')
+    ax, v1, v2 = found[0]
+    p, dirn = ax.Location(), ax.Direction()
+    pelny1 = inside(shape, along(p, dirn, v1 - 0.05))
+    pelny2 = inside(shape, along(p, dirn, v2 + 0.05))
+    if pelny1 == pelny2:
+        raise RuntimeError(f'otwór fi{d:.2f}: nie da się ustalić, gdzie jest dno')
+    if pelny1:                    # oś od wejścia w stronę dna
+        dirn, v1, v2 = dirn.Reversed(), -v2, -v1
+    if not inside(shape, along(p, dirn, v2 + extra + 0.5)):
+        raise RuntimeError(f'otwór fi{d:.2f}: po pogłębieniu o {extra} przebiłby ściankę')
+    shape = one_solid(clean(cut(shape, [axis_ring(p, dirn, v2 - 1.0, v2 + extra, 0.0, d / 2)])))
+    return shape, f'otwór fi{d:.2f} pogłębiony {v2 - v1:.2f} -> {v2 - v1 + extra:.2f} mm'
+
+
+def otwor_nieprzelotowy(shape, d):
+    """Jedyny nieprzelotowy otwór Ø d: (punkt na osi, kierunek od wejścia do dna, s wejścia, s dna).
+    Otwór może mieć kilka współosiowych ścian walcowych (np. otwór D: część okrągła i łuk przy płasku):
+    zakres wzdłuż osi to suma ich zakresów."""
+    found = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and is_hole(f) and abs(2 * a.Cylinder().Radius() - d) < 0.01:
+            found.append((a.Cylinder().Axis(), *sorted((a.FirstVParameter(), a.LastVParameter()))))
+    if not found:
+        raise RuntimeError(f'otwór fi{d:.2f}: nie znaleziono')
+    ax, v1, v2 = found[0]
+    p, dirn = ax.Location(), ax.Direction()
+    for ax_i, a1, a2 in found[1:]:     # pozostałe ściany: muszą leżeć na tej samej osi
+        q = ax_i.Location()
+        w = gp_Vec(p, q)
+        if abs(abs(ax_i.Direction().Dot(dirn)) - 1) > 1e-6 or w.Crossed(gp_Vec(dirn)).Magnitude() > 1e-3:
+            raise RuntimeError(f'otwór fi{d:.2f}: znaleziono {len(found)} ściany nie na jednej osi (oczekiwano 1 otwór)')
+        sgn = 1.0 if ax_i.Direction().Dot(dirn) > 0 else -1.0
+        s0 = w.Dot(gp_Vec(dirn))
+        v1, v2 = min(v1, s0 + sgn * a1, s0 + sgn * a2), max(v2, s0 + sgn * a1, s0 + sgn * a2)
+    pelny1 = inside(shape, along(p, dirn, v1 - 0.05))
+    pelny2 = inside(shape, along(p, dirn, v2 + 0.05))
+    if pelny1 == pelny2:
+        raise RuntimeError(f'otwór fi{d:.2f}: nie da się ustalić, gdzie jest dno')
+    if pelny1:
+        dirn, v1, v2 = dirn.Reversed(), -v2, -v1
+    return p, dirn, v1, v2
+
+
+def scianka_wokol_otworu(shape, p, dirn, s, r_otw):
+    """Najmniejsza grubość materiału wokół otworu w przekroju prostopadłym do osi w s: odległość krawędzi otworu
+    (krawędzie przekroju do r_otw od osi) od pozostałych krawędzi przekroju."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.gp import gp_Pln
+    from OCP.TopAbs import TopAbs_EDGE
+    o = along(p, dirn, s)
+    sec = BRepAlgoAPI_Section(shape, gp_Pln(o, dirn))
+    sec.Build()
+    b = BRep_Builder()
+    otw, reszta = TopoDS_Compound(), TopoDS_Compound()
+    b.MakeCompound(otw)
+    b.MakeCompound(reszta)
+    n_otw = n_reszta = 0
+    ex = TopExp_Explorer(sec.Shape(), TopAbs_EDGE)
+    while ex.More():
+        e = TopoDS.Edge(ex.Current())
+        c = BRepAdaptor_Curve(e)
+        m = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
+        r = gp_Vec(o, m).Crossed(gp_Vec(dirn)).Magnitude()
+        if r <= r_otw + 0.01:
+            b.Add(otw, e)
+            n_otw += 1
+        else:
+            b.Add(reszta, e)
+            n_reszta += 1
+        ex.Next()
+    if not n_otw or not n_reszta:
+        raise RuntimeError(f'przekrój w s = {s:.2f}: brak krawędzi otworu albo obrysu')
+    dist = BRepExtrema_DistShapeShape(otw, reszta)
+    return dist.Value()
+
+
+def otwor_d(shape, d, plaski, dl_plaska):
+    """Otwór D: w nieprzelotowy otwór Ø d dokłada materiał poza cięciwą w odległości plaski od przeciwnej strony
+    otworu (płask), od dna na długości dl_plaska (bliżej wejścia otwór zostaje okrągły). Zwraca też najmniejszą
+    ściankę piasty z przekrojów co 1 mm."""
+    p, dirn, v1_otw, v2 = otwor_nieprzelotowy(shape, d)
+    if not 0 < dl_plaska <= v2 - v1_otw:
+        raise RuntimeError(f'płask {dl_plaska} mm nie mieści się w otworze głębokości {v2 - v1_otw:.2f} mm')
+    v1 = v2 - dl_plaska                 # początek płaska (s od osi otworu)
+    r = d / 2
+    c = plaski - r                      # odległość płaska od osi
+    if not 0 < c < r:
+        raise RuntimeError(f'płask {plaski} nie pasuje do otworu fi{d}')
+    v0 = volume(shape)
+    # wycinek koła (poza cięciwą) jako pryzmat od początku płaska do 0,5 mm za dnem (tam pełny materiał); walec r + 0,05,
+    # żeby łuk wycinka wchodził w ściankę otworu zamiast się z nią pokrywać
+    perp = dirn.Crossed(gp_Dir(1, 0, 0) if abs(dirn.X()) < 0.9 else gp_Dir(0, 1, 0))
+    side = dirn.Crossed(perp)
+    o = along(p, dirn, v1)
+    corner = gp_Pnt(o.X() + perp.X() * c - side.X() * (r + 1), o.Y() + perp.Y() * c - side.Y() * (r + 1),
+                    o.Z() + perp.Z() * c - side.Z() * (r + 1))
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    box = BRepPrimAPI_MakeBox(gp_Ax2(corner, dirn, perp), r + 1 - c, 2 * (r + 1), v2 - v1 + 0.5).Shape()
+    walec = BRepPrimAPI_MakeCylinder(gp_Ax2(o, dirn), r + 0.05, v2 - v1 + 0.5).Shape()
+    seg = BRepAlgoAPI_Common(box, walec).Shape()
+    shape = one_solid(clean(fuse(shape, seg)))
+    dv = volume(shape) - v0
+    pole = r * r * math.acos(c / r) - c * math.sqrt(r * r - c * c)
+    if abs(dv - pole * (v2 - v1)) > 0.5:
+        raise RuntimeError(f'otwór D: przyrost objętości {dv:.2f} mm3 zamiast {pole * (v2 - v1):.2f}')
+    gleb = v2 - v1_otw
+    ss = [0.3] + [float(k) for k in range(1, int(gleb))] + [gleb - 0.3]
+    ss += [v1 - v1_otw - 0.3, v1 - v1_otw + 0.3]   # tuż przed i tuż za początkiem płaska
+    sc = min(scianka_wokol_otworu(shape, p, dirn, v1_otw + s, r) for s in ss)
+    if sc < SCIANKA_PIASTY_MIN:
+        raise RuntimeError(f'otwór D: ścianka piasty {sc:.2f} mm < {SCIANKA_PIASTY_MIN} mm')
+    return shape, (f'otwór D: fi{d:.2f} z płaskiem na {plaski:.2f} (płask {c:.3f} mm od osi) od dna na długości '
+                   f'{dl_plaska:.2f} mm (okrągły pierwsze {v1 - v1_otw:.2f} mm z {gleb:.2f} mm), +{dv:.1f} mm3; '
+                   f'najcieńsza ścianka piasty w przekrojach co 1 mm: {sc:.2f} mm')
+
+
+def zadanie6(parts):
+    """Wzmocnienia po MES i złożeniu z zakupami: nakładka klapy przedramienia przy J5, stalowy kołek zamiast
+    czopu stojaka, głębszy otwór na wał osi 4 z płaskiem (otwór D)."""
+    notes = {}
+    parts['4_przedramie_klapa'], notes['4_przedramie_klapa'] = nakladka_klapy(parts['4_przedramie_klapa'])
+    for name, (d_orig, d_otw, gleb) in KOLEK_STALOWY.items():
+        parts[name], notes[name] = otwor_na_kolek(parts[name], d_orig, d_otw, gleb)
+    for name, (d, extra) in POGLEBIENIE_OTWORU.items():
+        parts[name], notes[name] = poglebienie(parts[name], d, extra)
+    for name, d in OTWOR_D.items():   # po pogłębieniu: płask na całej głębokości
+        parts[name], note = otwor_d(parts[name], d, PLASKI_WALU_D + LUZ_PLASKA,
+                                    DNO_OTWORU_OD_KOLNIERZA - POCZATEK_PLASKA_OD_KOLNIERZA)
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+    return notes
+
+
+ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6]
+
+
+# ---------------------------------------------------------------------------
+# Zapis
+# ---------------------------------------------------------------------------
+def write_part(name, shape):
+    base.write_step(shape, os.path.join(PKG, 'cad/step', f'{name}.step'))
+    BRepMesh_IncrementalMesh(shape, STL_TOL, False, STL_KAT, True)
+    stl = StlAPI_Writer()
+    stl.ASCIIMode = False
+    stl.Write(shape, os.path.join(PKG, 'cad/stl', f'{name}.stl'))
+
+
+def write_assembly(parts):
+    """Złożenie: części w układzie ramienia, położenia z pliku FreeCAD oryginału."""
+    builder, asm = BRep_Builder(), TopoDS_Compound()
+    builder.MakeCompound(asm)
+    for name, (fcstd, body, _) in base.PARTS.items():
+        if fcstd != base.ASM:
+            continue
+        loc = base.load(fcstd, body).Location().Transformation()
+        # skalowanie S względem początku: S·L·S⁻¹ = ten sam obrót, przesunięcie × skala
+        t = gp_Trsf()
+        t.SetValues(*(loc.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3, 4)))
+        v = loc.TranslationPart()
+        t.SetTranslationPart(gp_Vec(v.X() * base.SCALE, v.Y() * base.SCALE, v.Z() * base.SCALE))
+        builder.Add(asm, BRepBuilderAPI_Transform(parts[name], t, True).Shape())
+    base.write_step(asm, os.path.join(PKG, 'cad/robotic_arm_scaled_assembly.step'))
+
+
+def main():
+    global PKG
+    sys.stdout.reconfigure(errors="replace")
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    base.SRC, PKG = sys.argv[1], sys.argv[2]
+
+    parts, bad = {}, []
+    for name in base.PARTS:
+        parts[name] = read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
+        if abs(volume(parts[name]) - RAW_VOLUME[name]) > 0.05:
+            bad.append(name)
+    if bad:
+        sys.exit('STOP: te pliki nie są prosto z build_scaled_cad.py (poprawki już naniesione?):\n  '
+                 + ', '.join(bad) + '\nUruchom najpierw build_scaled_cad.py, potem ten skrypt.')
+
+    for name, (fcstd, body) in NOWE.items():
+        parts[name] = base.scaled(base.load(fcstd, body).Located(TopLoc_Location()))
+
+    before = {n: (bbox(s), volume(s)) for n, s in parts.items()}
+    originals = dict(parts)
+    notes = {}
+    for task in ZADANIA:
+        for name, note in task(parts).items():
+            notes[name] = notes[name] + '; ' + note if name in notes else note
+
+    changed = [n for n in parts if parts[n] is not originals[n]]
+    print(f'\n{"część":28s} {"wymiary przed":>22s}   {"wymiary po":>22s}  {"V przed":>9s} {"V po":>9s} cm3  bryła')
+    for name in changed:
+        (b0, v0), s = before[name], parts[name]
+        b1, v1 = bbox(s), volume(s)
+        ok = BRepCheck_Analyzer(s).IsValid() and len(solids(s)) == 1
+        print(f'{name:28s} {b0[0]:6.2f}x{b0[1]:6.2f}x{b0[2]:6.2f}   {b1[0]:6.2f}x{b1[1]:6.2f}x{b1[2]:6.2f}  '
+              f'{v0 / 1000:9.3f} {v1 / 1000:9.3f}      {"OK" if ok else "BRYŁA NIEPOPRAWNA"}')
+        if name in notes:
+            print(f'{"":28s} {notes[name]}')
+        if not ok:
+            sys.exit(f'STOP: {name} ma niepoprawną bryłę, nic nie zapisano')
+    for name in changed:
+        write_part(name, parts[name])
+    # kontrola po zapisie: plik STEP czytany od nowa ma być poprawną bryłą o tej samej objętości
+    # (zapis potrafił zepsuć ścianę przeciętą nowym otworem, choć w pamięci była poprawna)
+    for name in changed:
+        s = read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
+        v = volume(parts[name])
+        if not BRepCheck_Analyzer(s).IsValid() or abs(volume(s) - v) > max(0.5, 1e-5 * v):   # zapis STEP: ~1e-6·V
+            sys.exit(f'STOP: {name}: po zapisie do STEP bryła jest niepoprawna')
+    print(f'Kontrola po zapisie: {len(changed)} plików STEP poprawnych.')
+    # kontrola po zapisie: kieszenie bieżni w plikach STEP puste (zapis potrafił odwrócić scaloną sferę)
+    if zadanie4 in ZADANIA:
+        S = base.SCALE
+        for name, (fcstd, body, _) in KIESZENIE.items():
+            s = read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
+            cs = [gp_Pnt(p.X() * S, p.Y() * S, p.Z() * S) for p in pocket_centers(fcstd, body)]
+            bad = sum(1 for c in cs if pocket_full(s, c))
+            if bad:
+                sys.exit(f'STOP: {name}: po zapisie do STEP {bad} kieszeni nie jest pustych')
+        print('Kontrola po zapisie: wszystkie kieszenie bieżni w plikach STEP puste.')
+    write_assembly(parts)
+    print(f'\nZapisano {len(changed)} części (STEP + STL) i złożenie.')
+
+
+if __name__ == '__main__':
+    main()

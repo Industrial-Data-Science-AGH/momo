@@ -36,7 +36,7 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Shape
 
-SRC, PKG = sys.argv[1], sys.argv[2]
+SRC = PKG = None  # ustawiane w main(); fix_print.py importuje ten moduł
 SCALE = 27 / 32
 ASM = 'pogladowe_zlozenie.FCStd'
 CHW = '6_os_dlon/chwytak_koniec.FCStd'
@@ -143,6 +143,8 @@ def write_step(shape, path):
 
 def main():
     """Buduje wszystkie części i złożenie."""
+    global SRC, PKG
+    SRC, PKG = sys.argv[1], sys.argv[2]
     builder, asm = BRep_Builder(), TopoDS_Compound()
     builder.MakeCompound(asm)
     for name, (fcstd, body, rules) in PARTS.items():
