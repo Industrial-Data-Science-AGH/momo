@@ -8,6 +8,9 @@ license-files = ["LICENSE"]
 
 requires-python = "==3.12.*"
 dependencies = [
+    # Not imported directly: in the container pyarrow would otherwise pick up
+    # the NumPy 1.26 that ROS 2 installs from apt, and fail to import.
+    "numpy>=2",
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
 ]

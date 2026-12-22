@@ -20,3 +20,14 @@ jobs:
         run: uv run pre-commit run --all-files --show-diff-on-failure
       - name: Tests
         run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build the image
+        run: docker compose build
+      - name: Tests in the container
+        run: docker compose run --rm dev uv run --locked pytest
+      - name: ROS 2 works in the uv environment
+        run: docker compose run --rm dev uv run --locked python -c "import rclpy, nav_msgs.msg; rclpy.init()"
