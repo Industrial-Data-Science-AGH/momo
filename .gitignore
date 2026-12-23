@@ -1,0 +1,8 @@
+build/
+install/
+log/
+build_*/
+install_*/
+log_*/
+.pio/
+__pycache__/
