@@ -1,6 +1,6 @@
 # ADR 0002: Use Docker and uv from the start
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Deciders:** Patryk, Adam, Kacper, Konrad, Oskar, Marcel B., Marcel D., Kuba (team meeting on 2026-12-16)
 
