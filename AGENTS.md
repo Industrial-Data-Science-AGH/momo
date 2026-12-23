@@ -50,6 +50,8 @@ Run lint and tests before finishing your work. Do not leave code that fails the 
 - `tests/`: pytest tests.
 - `ros2_ws/`, `robotic_arm_scaled/`: ROS 2 packages. They are built with **colcon**, not uv.
   Keep `setup.py` and `setup.cfg` in ament_python packages: colcon needs them.
+  ruff lints and formats them like the rest of the repo; delete the `test_flake8.py` that `ros2 pkg create`
+  adds, because it conflicts with ruff (see [ADR 0003](docs/adr/0003-lint-ros2-packages-with-ruff.md)).
 - `Dockerfile`, `compose.yaml`: the development container.
 - `docs/adr/`: Architecture Decision Records.
 - `.github/workflows/`: CI (pre-commit checks and pytest).
