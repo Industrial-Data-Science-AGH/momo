@@ -1,6 +1,6 @@
 # ADR 0001: Do not use Docker for now
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0002](0002-use-docker-and-uv.md)
 - **Date:** 2026-12-12
 - **Deciders:** TODO (team members and supervisor)
 
