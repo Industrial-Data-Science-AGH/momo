@@ -1,0 +1,6 @@
+<library path="momo_hardware">
+  <class name="momo_hardware/MomoBaseSystem" type="momo_hardware::MomoBaseSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Momo mecanum base over UART (docs/base_protocol.md).</description>
+  </class>
+</library>
