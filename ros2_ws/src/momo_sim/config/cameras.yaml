@@ -1,0 +1,10 @@
+/**:
+  ros__parameters:
+    mujoco_plugins:
+      cameras:
+        type: mujoco_ros2_control_plugins/CameraPlugin
+        camera_publish_rate: 5.0
+        overview_cam:
+          image_topic: /simulator/overview_cam/color
+        wrist_cam:
+          image_topic: /simulator/wrist_cam/color
