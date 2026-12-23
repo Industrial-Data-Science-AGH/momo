@@ -1,0 +1,26 @@
+name: momo
+
+x-workspace: &workspace
+  image: ${MOMO_IMAGE:-momo-dev:latest}
+  platform: ${MOMO_PLATFORM:-linux/amd64}
+  user: "${MOMO_UID:-1000}:${MOMO_GID:-1000}"
+  init: true
+  network_mode: none
+  environment:
+    HOME: /tmp
+    ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+  volumes:
+    - ..:/ws
+
+services:
+  build-test:
+    <<: *workspace
+    build:
+      context: .
+      args:
+        MARCEL_IMAGE: ${MARCEL_IMAGE:-momo-marcel:jazzy}
+    command: ["build-test"]
+
+  sim:
+    <<: *workspace
+    command: ["ros2", "launch", "momo_bringup", "bringup.launch.py", "hw:=sim", "arm:=true", "rviz:=false", "headless:=true"]
