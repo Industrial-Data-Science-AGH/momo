@@ -3,6 +3,8 @@ name = "so101-project"
 version = "0.1.0"
 description = "VLA on wheels: comparing ACT, SmolVLA and π0.5 policies on a 6-axis arm and a Mecanum mobile base."
 readme = "README.md"
+# MIT except the arm's CAD files and meshes in robotic_arm_scaled/{cad,meshes}/,
+# which are derived from an unlicensed design (see README.md, "License").
 license = "MIT"
 license-files = ["LICENSE"]
 

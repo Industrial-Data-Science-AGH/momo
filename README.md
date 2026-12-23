@@ -14,3 +14,10 @@ docker compose run --rm dev uv run pytest  # a single command
 
 Use `run`, not `exec`: `exec` skips the entrypoint that loads ROS 2.
 USB devices, cameras and the GPU are not passed through yet.
+
+## License
+
+The code is licensed under MIT (see `LICENSE`), with one exception: the arm's CAD files and meshes in
+`robotic_arm_scaled/cad/` and `robotic_arm_scaled/meshes/` are not. They are derived from
+[pasadrian/6-axis-robot-arm](https://github.com/pasadrian/6-axis-robot-arm), which has no license,
+so they cannot be redistributed under MIT until the original author agrees.
