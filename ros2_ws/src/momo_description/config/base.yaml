@@ -1,0 +1,26 @@
+# Geometria bazy: jedyne miejsce z wymiarami dla URDF. Metry i kilogramy.
+# Pomiary: Oskar, Discord #so101-sprzęt, wątek „Pomiary i sprzęt”, 22.12.2026.
+# Kopia promienia i lx+ly jest w momo_bringup/config/controllers.yaml (pilnuje jej test_config.py).
+
+# --- zmierzone ---
+wheelbase: 0.349            # przód–tył, między środkami kół
+# NIEPEWNE: nie wiadomo, czy 0,260 to odległość między środkami kół, czy między ich zewnętrznymi
+# ściankami. Jeśli zewnętrznie, to track = 0.260 - 0.037 = 0.223, a lx+ly spada z 0.3045 do 0.286
+# (odometria obrotu różni się wtedy o ok. 6%; jazda w x i y się nie zmienia).
+track: 0.260                # lewe–prawe
+wheel_radius: 0.0385        # średnica 0.077
+wheel_width: 0.037
+rear_overhang: 0.103        # środek tylnego koła od tylnego zderzaka
+front_overhang: 0.108       # środek przedniego koła od przedniego zderzaka
+total_mass: 4.4             # zmierzono 4,15–4,65; przyjęte jako masa RAZEM z kołami
+
+# --- założenia (z robotic_arm_scaled/urdf/demo/base.xacro albo ze zdjęć) ---
+wheel_mass: 0.15
+body_width: 0.260           # górna skrzynka
+body_height: 0.175          # góra skrzynki nad podłogą
+front_height: 0.150         # niższy przód, nad podłogą
+front_length: 0.170         # długość niższego przodu
+clearance: 0.027            # prześwit
+deck_z: 0.085               # od tej wysokości (nad kołami) korpus ma pełną szerokość
+wheel_max_velocity: 10.0    # rad/s; do zmierzenia na serwie z przekładnią
+wheel_max_effort: 2.0       # Nm
