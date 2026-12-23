@@ -6,13 +6,15 @@ Humans can also read it as a short introduction to the project.
 ## Project
 
 **SO-101 Mecanum ("VLA on wheels")**, a project of the Industrial Data Science research group at AGH.
-We study vision-language-action (VLA) models on the low-cost SO-101 arm and a mobile base with Mecanum wheels.
+We study vision-language-action (VLA) models on a low-cost 6-axis arm and a mobile base with Mecanum wheels.
+The project started with the SO-101 arm (hence the name). The proposed arm is now the faculty's 6-axis arm scaled to 27/32
+(`robotic_arm_scaled/`, on the `feat/robotic-arm-scaled` branch).
 We compare the ACT, SmolVLA and π0.5 policies and try to measure their performance reliably.
 
 Three workstreams:
 
 - **B:** statistical analysis of results (ArmnetBench) and the number of trials needed,
-- **D:** SO-101 simulation in MuJoCo,
+- **D:** simulation of the arm and the base in MuJoCo,
 - **A:** policies on the real arm and on the mobile base.
 
 Files such as `trials.parquet` describe the trials performed on the robot.
@@ -21,10 +23,11 @@ Files such as `trials.parquet` describe the trials performed on the robot.
 
 - Python managed with **uv** (`pyproject.toml` + `uv.lock`; the lockfile is committed).
 - **LeRobot** and **PyTorch** (not added as dependencies yet; once added, exact versions come from `uv.lock` and must not be changed without agreement).
-- **ROS 2 Jazzy** (Ubuntu 24.04) for the Mecanum base and Nav2. It lives outside the `uv` environment.
+- **ROS 2 Jazzy** (Ubuntu 24.04) for the Mecanum base, the arm and Nav2. It comes from the Docker image, not from `uv`.
 - Data validation: **Pydantic**.
 - Code quality: **ruff** (lint and format), **pytest**, **pre-commit**.
-- Docker is **not used** for now (see [ADR 0001](docs/adr/0001-no-docker-for-now.md)).
+- **Docker**: development happens in a container with ROS 2 Jazzy and uv (see [ADR 0002](docs/adr/0002-use-docker-and-uv.md)).
+  The uv environment uses the system Python 3.12, because `rclpy` works only with it.
 
 ## Commands
 
@@ -36,12 +39,18 @@ uv run pytest                       # tests
 uv run pre-commit run --all-files   # all checks, same as CI
 ```
 
+In the container, prefix a command with `docker compose run --rm dev`, e.g. `docker compose run --rm dev uv run pytest`.
+See `README.md` for building the image.
+
 Run lint and tests before finishing your work. Do not leave code that fails the checks.
 
 ## Repository layout
 
 - `src/so101_project/`: the Python package.
 - `tests/`: pytest tests.
+- `ros2_ws/`, `robotic_arm_scaled/`: ROS 2 packages. They are built with **colcon**, not uv.
+  Keep `setup.py` and `setup.cfg` in ament_python packages: colcon needs them.
+- `Dockerfile`, `compose.yaml`: the development container.
 - `docs/adr/`: Architecture Decision Records.
 - `.github/workflows/`: CI (pre-commit checks and pytest).
 
