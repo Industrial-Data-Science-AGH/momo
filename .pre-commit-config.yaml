@@ -19,8 +19,11 @@ repos:
         args: ["--maxkb=5120", "--enforce-all"]
       - id: check-yaml
       - id: check-toml
+      # CAD exports are generated files: do not rewrite them.
       - id: end-of-file-fixer
+        exclude: \.(step|stl)$
       - id: trailing-whitespace
+        exclude: \.(step|stl)$
       - id: name-tests-test
         args: ["--pytest-test-first"]
       - id: detect-private-key

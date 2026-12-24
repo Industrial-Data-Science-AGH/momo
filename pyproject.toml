@@ -23,6 +23,10 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 88
+# ROS 2 packages follow the ROS style and are checked by ament linters, not by ruff.
+extend-exclude = ["ros2_ws", "robotic_arm_scaled"]
+# pre-commit passes file names explicitly; without this ruff would ignore the line above.
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

@@ -1,0 +1,156 @@
+<?xml version="1.0"?>
+<!--
+  Ramię z katedry (pasadrian/6-axis-robot-arm) ze skalą jako parametrem.
+
+  Kąty przegubów są takie same jak w firmwarze STM32 (tylko w radianach):
+    j1 = 0  ramię na wprost, plus w lewo
+    j2 = 0  ramię poziomo, plus w górę
+    j3 = 0  łokieć wyprostowany, minus zgina w dół
+    j5 = 0  dłoń na przedłużeniu przedramienia, plus w górę
+  Znak j4 i j6 trzeba potwierdzić na sprzęcie.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Wymiary oryginału (m), z CAD ===== -->
+  <xacro:property name="a_d1" value="0.1873"/>
+  <xacro:property name="a_a2" value="0.3356"/>
+  <!-- CAD daje 234,6 mm, praca i firmware 228,6 mm. Do zmierzenia na prawdziwym ramieniu. -->
+  <xacro:property name="a_a3" value="0.2346"/>
+  <xacro:property name="a_d2" value="0.0703"/>
+  <xacro:property name="a_tool" value="0.072"/>
+  <xacro:property name="a_tcp" value="0.140"/>
+
+  <!-- Masa wydruków w skali 1:1 (kg): tabele 2 i 3 pracy, podstawa z bilansu 4,4 kg. -->
+  <xacro:property name="print_mass" value="${dict(arm_base_link=0.35, arm_link1=0.56, arm_link2=0.337,
+      arm_link3=0.137, arm_link4=0.116, arm_link5=0.029, arm_link6=0.040,
+      gripper_left_finger=0.015, gripper_right_finger=0.015)}"/>
+
+  <!-- Napędy: [masa kg, wymiar x, y, z w m]. Nie skalują się, tylko zmienia się model. -->
+  <xacro:property name="drives_original" value="${dict(
+      m1=[0.289, 0.042, 0.042, 0.040],   m2=[1.70, 0.0564, 0.112, 0.0564],
+      m3=[0.289, 0.042, 0.040, 0.042],   m4=[0.289, 0.040, 0.042, 0.042],
+      m5=[0.132, 0.042, 0.023, 0.042],   s6=[0.055, 0.040, 0.020, 0.040],
+      sg=[0.055, 0.040, 0.020, 0.040])}"/>
+  <xacro:property name="drives_small" value="${dict(
+      m1=[0.170, 0.0352, 0.0352, 0.034], m2=[0.52, 0.042, 0.0753, 0.042],
+      m3=[0.170, 0.0352, 0.034, 0.0352], m4=[0.170, 0.034, 0.0352, 0.0352],
+      m5=[0.120, 0.0352, 0.026, 0.0352], s6=[0.014, 0.031, 0.012, 0.0228],
+      sg=[0.014, 0.0228, 0.012, 0.031])}"/>
+
+  <xacro:macro name="arm_printed_link" params="name scale color inertia">
+    <xacro:property name="m" value="${print_mass[name] * scale**3}"/>
+    <xacro:property name="c" value="${inertia[name]['com']}"/>
+    <xacro:property name="i" value="${inertia[name]['i']}"/>
+    <xacro:property name="k" value="${m * scale**2}"/>
+    <link name="${name}">
+      <inertial>
+        <origin xyz="${c[0]*scale} ${c[1]*scale} ${c[2]*scale}"/>
+        <mass value="${m}"/>
+        <inertia ixx="${i[0]*k}" ixy="${i[1]*k}" ixz="${i[2]*k}" iyy="${i[3]*k}" iyz="${i[4]*k}" izz="${i[5]*k}"/>
+      </inertial>
+      <visual>
+        <geometry><mesh filename="$(arg mesh_root)/meshes/arm/visual/${name}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+        <material name="${color}"/>
+      </visual>
+      <xacro:macro name="arm_collision" params="suffix">
+        <collision>
+          <geometry><mesh filename="$(arg mesh_root)/meshes/arm/collision/${name}${suffix}.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+        </collision>
+      </xacro:macro>
+      <xacro:if value="${'finger' in name}">
+        <xacro:arm_collision suffix="_1"/>
+        <xacro:arm_collision suffix="_2"/>
+      </xacro:if>
+      <xacro:unless value="${'finger' in name}">
+        <xacro:arm_collision suffix=""/>
+      </xacro:unless>
+    </link>
+  </xacro:macro>
+
+  <!-- Silnik lub serwo jako bryła na stałe w ogniwie. Położenie (xyz) podaje się w skali 1:1. -->
+  <xacro:macro name="arm_drive" params="name parent x y z scale d">
+    <link name="${name}">
+      <inertial>
+        <mass value="${d[0]}"/>
+        <inertia ixx="${d[0]*(d[2]**2+d[3]**2)/12}" ixy="0" ixz="0" iyy="${d[0]*(d[1]**2+d[3]**2)/12}" iyz="0" izz="${d[0]*(d[1]**2+d[2]**2)/12}"/>
+      </inertial>
+      <visual>
+        <geometry><box size="${d[1]} ${d[2]} ${d[3]}"/></geometry>
+        <material name="motor"/>
+      </visual>
+    </link>
+    <joint name="${name}_fixed" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${x*scale} ${y*scale} ${z*scale}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="arm_joint" params="name parent child x y z axis lower upper effort velocity">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${x} ${y} ${z}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${radians(lower)}" upper="${radians(upper)}" effort="${effort}" velocity="${velocity}"/>
+      <dynamics damping="0.1" friction="0.05"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="scaled_arm" params="parent scale drives *origin">
+    <xacro:property name="inertia" value="${xacro.load_yaml('$(find robotic_arm_scaled)/urdf/arm_inertia.yaml')}"/>
+    <xacro:property name="small" value="${drives == 'small'}"/>
+    <xacro:property name="dr" value="${drives_small if small else drives_original}"/>
+    <!-- Momenty użyteczne (Nm): po sprawnościach zmierzonych w pracy, nie katalogowe. -->
+    <xacro:property name="eff" value="${[0.8, 3.0, 0.85, 0.15, 0.4, 0.3] if small else [2.2, 5.2, 2.2, 0.3, 1.0, 0.9]}"/>
+
+    <joint name="arm_mount" type="fixed">
+      <parent link="${parent}"/>
+      <child link="arm_base_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <xacro:arm_printed_link name="arm_base_link" scale="${scale}" color="arm_green" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link1" scale="${scale}" color="arm_black" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link2" scale="${scale}" color="arm_green" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link3" scale="${scale}" color="arm_black" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link4" scale="${scale}" color="arm_green" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link5" scale="${scale}" color="arm_black" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="arm_link6" scale="${scale}" color="arm_green" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="gripper_left_finger" scale="${scale}" color="arm_black" inertia="${inertia}"/>
+    <xacro:arm_printed_link name="gripper_right_finger" scale="${scale}" color="arm_black" inertia="${inertia}"/>
+
+    <xacro:arm_drive name="arm_motor1" parent="arm_base_link" x="-0.1745" y="0" z="0.0544" scale="${scale}" d="${dr['m1']}"/>
+    <xacro:arm_drive name="arm_motor2" parent="arm_link1" x="0" y="-0.062" z="-0.108" scale="${scale}" d="${dr['m2']}"/>
+    <xacro:arm_drive name="arm_motor3" parent="arm_link2" x="0.070" y="0" z="0" scale="${scale}" d="${dr['m3']}"/>
+    <xacro:arm_drive name="arm_motor4" parent="arm_link3" x="-0.0416" y="${a_d2}" z="0" scale="${scale}" d="${dr['m4']}"/>
+    <xacro:arm_drive name="arm_motor5" parent="arm_link4" x="0.071" y="0" z="0" scale="${scale}" d="${dr['m5']}"/>
+    <xacro:arm_drive name="arm_servo6" parent="arm_link5" x="0.047" y="0" z="-0.010" scale="${scale}" d="${dr['s6']}"/>
+    <xacro:arm_drive name="gripper_servo" parent="arm_link6" x="0.025" y="-0.015" z="0.022" scale="${scale}" d="${dr['sg']}"/>
+
+    <xacro:arm_joint name="arm_joint1" parent="arm_base_link" child="arm_link1" x="0" y="0" z="${a_d1*scale}" axis="0 0 1" lower="-90" upper="45" effort="${eff[0]}" velocity="0.6"/>
+    <xacro:arm_joint name="arm_joint2" parent="arm_link1" child="arm_link2" x="0" y="0" z="0" axis="0 -1 0" lower="10" upper="135" effort="${eff[1]}" velocity="0.5"/>
+    <xacro:arm_joint name="arm_joint3" parent="arm_link2" child="arm_link3" x="${a_a2*scale}" y="0" z="0" axis="0 -1 0" lower="-170" upper="0" effort="${eff[2]}" velocity="0.6"/>
+    <xacro:arm_joint name="arm_joint4" parent="arm_link3" child="arm_link4" x="0" y="${a_d2*scale}" z="0" axis="1 0 0" lower="-90" upper="90" effort="${eff[3]}" velocity="1.0"/>
+    <xacro:arm_joint name="arm_joint5" parent="arm_link4" child="arm_link5" x="${a_a3*scale}" y="0" z="0" axis="0 -1 0" lower="-90" upper="90" effort="${eff[4]}" velocity="1.0"/>
+    <xacro:arm_joint name="arm_joint6" parent="arm_link5" child="arm_link6" x="${a_tool*scale}" y="0" z="0" axis="1 0 0" lower="-90" upper="90" effort="${eff[5]}" velocity="2.0"/>
+
+    <!-- Serwo napędza prawy palec, lewy idzie za nim przez zębatkę. 0 = jak w CAD (30 mm rozwarcia w skali 1:1). -->
+    <xacro:arm_joint name="gripper_joint" parent="arm_link6" child="gripper_right_finger" x="${0.025*scale}" y="${-0.015*scale}" z="0" axis="0 0 -1" lower="-7.5" upper="35" effort="0.3" velocity="2.0"/>
+    <joint name="gripper_mimic_joint" type="revolute">
+      <parent link="arm_link6"/>
+      <child link="gripper_left_finger"/>
+      <origin xyz="${0.025*scale} ${0.015*scale} 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${radians(-7.5)}" upper="${radians(35)}" effort="0.3" velocity="2.0"/>
+      <mimic joint="gripper_joint"/>
+    </joint>
+
+    <link name="arm_tcp"/>
+    <joint name="arm_tcp_fixed" type="fixed">
+      <parent link="arm_link6"/>
+      <child link="arm_tcp"/>
+      <origin xyz="${a_tcp*scale} 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

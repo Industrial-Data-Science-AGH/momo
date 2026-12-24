@@ -1,0 +1,78 @@
+# Wektory testowe protokołu bazy (docs/base_protocol.md). Czytają je testy trzech implementacji:
+#   momo_hardware/src/protocol.cpp, momo_hardware/scripts/fake_mcu.py, firmware/base_mcu/lib/base_core.
+#
+# kierunek | rodzaj | nazwa | bajty na łączu | oczekiwane komunikaty
+#   kierunek: to_mcu (komendy) albo to_pc (stan)
+#   rodzaj:   frame  = działa w obie strony: bajty -> komunikat i komunikat -> dokładnie te bajty
+#             stream = tylko odbiór: z bajtów mają wyjść dokładnie te komunikaty (puste = nic)
+#   bajty:    \n, \r i \xHH to znaki specjalne
+#   oczekiwane: pola dziesiętnie (także flagi), kilka komunikatów rozdziela " ; "
+
+to_mcu | frame | query | $Q*AB24\n | Q
+to_mcu | frame | enable | $E 1*1A55\n | E 1
+to_mcu | frame | disable | $E 0*0A74\n | E 0
+to_mcu | frame | velocity_stop | $V 0 0 0 0*9780\n | V 0 0 0 0
+to_mcu | frame | velocity_mixed | $V 5195 -5195 1000 -1*3798\n | V 5195 -5195 1000 -1
+to_mcu | frame | velocity_extremes | $V 32767 -32767 32767 -32767*2841\n | V 32767 -32767 32767 -32767
+to_mcu | frame | timeout_default | $T 200*2275\n | T 200
+to_mcu | frame | timeout_min | $T 20*E868\n | T 20
+to_mcu | frame | timeout_max | $T 2000*4773\n | T 2000
+to_mcu | frame | pid | $P 2000 30000 0 10000*DE9C\n | P 2000 30000 0 10000
+to_pc | frame | info | $I 1 200 2000 30000 0 10000*4E9B\n | I 1 200 2000 30000 0 10000
+to_pc | frame | state_boot | $S 0 08 0 0 0 0 0 0 0 0*852B\n | S 0 8 0 0 0 0 0 0 0 0
+to_pc | frame | state_driving | $S 17 01 1234 -1234 1230 -1229 5195 -5195 5100 -5088*5046\n | S 17 1 1234 -1234 1230 -1229 5195 -5195 5100 -5088
+to_pc | frame | state_estop | $S 18 02 10 20 30 40 0 0 0 0*6AF9\n | S 18 2 10 20 30 40 0 0 0 0
+to_pc | frame | state_timeout | $S 19 05 10 20 30 40 0 0 0 0*547A\n | S 19 5 10 20 30 40 0 0 0 0
+to_pc | frame | state_encoder_rear_right | $S 20 80 10 20 30 40 0 0 0 0*E972\n | S 20 128 10 20 30 40 0 0 0 0
+to_pc | frame | state_longest | $S 255 FF -2147483648 -2147483648 -2147483648 -2147483648 -32767 -32767 -32767 -32767*08F0\n | S 255 255 -2147483648 -2147483648 -2147483648 -2147483648 -32767 -32767 -32767 -32767
+to_mcu | stream | two_frames | $V 100 200 300 401*2433\n$E 1*1A55\n | V 100 200 300 401 ; E 1
+to_mcu | stream | crlf | $V 100 200 300 401*2433\r\n | V 100 200 300 401
+to_mcu | stream | lowercase_crc | $V 100 200 300 401*2433\n | V 100 200 300 401
+to_mcu | stream | garbage_before_frame | boot\x00\xFF\n$V 100 200 300 401*2433\n | V 100 200 300 401
+to_mcu | stream | cut_frame_then_good | $V 100 20$E 1*1A55\n | E 1
+to_mcu | stream | cut_newline_then_good | $V 100 20\n$E 1*1A55\n | E 1
+to_mcu | stream | overlong_then_good | $V 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n$E 1*1A55\n | E 1
+to_mcu | stream | bad_digit | $V 100 200 300 409*2433\n |
+to_mcu | stream | bad_crc | $V 100 200 300 401*0000\n |
+to_mcu | stream | missing_crc | $V 100 200 300 401\n |
+to_mcu | stream | short_crc | $V 100 200 300 401*243\n |
+to_mcu | stream | long_crc | $V 100 200 300 401*24330\n |
+to_mcu | stream | unfinished | $V 100 200 300 401*2433 |
+to_mcu | stream | unknown_type | $Z 1*7507\n |
+to_mcu | stream | empty_payload | $*FFFF\n |
+to_pc | stream | two_frames | $S 7 01 1 2 3 4 5 6 7 8*EA55\n$I 1 200 2000 30000 0 10000*4E9B\n | S 7 1 1 2 3 4 5 6 7 8 ; I 1 200 2000 30000 0 10000
+to_pc | stream | crlf | $S 7 01 1 2 3 4 5 6 7 8*EA55\r\n | S 7 1 1 2 3 4 5 6 7 8
+to_pc | stream | lowercase_crc | $S 7 01 1 2 3 4 5 6 7 8*ea55\n | S 7 1 1 2 3 4 5 6 7 8
+to_pc | stream | garbage_before_frame | boot\x00\xFF\n$S 7 01 1 2 3 4 5 6 7 8*EA55\n | S 7 1 1 2 3 4 5 6 7 8
+to_pc | stream | cut_frame_then_good | $S 7 01 1$I 1 200 2000 30000 0 10000*4E9B\n | I 1 200 2000 30000 0 10000
+to_pc | stream | cut_newline_then_good | $S 7 01 1\n$I 1 200 2000 30000 0 10000*4E9B\n | I 1 200 2000 30000 0 10000
+to_pc | stream | overlong_then_good | $V 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n$I 1 200 2000 30000 0 10000*4E9B\n | I 1 200 2000 30000 0 10000
+to_pc | stream | bad_digit | $S 7 01 1 2 3 4 5 6 7 9*EA55\n |
+to_pc | stream | bad_crc | $S 7 01 1 2 3 4 5 6 7 8*0000\n |
+to_pc | stream | missing_crc | $S 7 01 1 2 3 4 5 6 7 8\n |
+to_pc | stream | short_crc | $S 7 01 1 2 3 4 5 6 7 8*EA5\n |
+to_pc | stream | long_crc | $S 7 01 1 2 3 4 5 6 7 8*EA550\n |
+to_pc | stream | unfinished | $S 7 01 1 2 3 4 5 6 7 8*EA55 |
+to_pc | stream | unknown_type | $Z 1*7507\n |
+to_pc | stream | empty_payload | $*FFFF\n |
+to_mcu | stream | velocity_three_wheels | $V 1 2 3*B596\n |
+to_mcu | stream | velocity_five_values | $V 1 2 3 4 5*C936\n |
+to_mcu | stream | velocity_out_of_range | $V 32768 0 0 0*C329\n |
+to_mcu | stream | velocity_not_a_number | $V 1 x 3 4*2570\n |
+to_mcu | stream | velocity_double_space | $V 1  2 3 4*1AE0\n |
+to_mcu | stream | velocity_trailing_space | $V 1 2 3 4 *CCB7\n |
+to_mcu | stream | velocity_plus_sign | $V +1 2 3 4*3932\n |
+to_mcu | stream | velocity_bare_minus | $V - 2 3 4*17A6\n |
+to_mcu | stream | velocity_int32_overflow | $V 4294967297 0 0 0*96DB\n |
+to_mcu | stream | timeout_zero | $T 0*7E27\n |
+to_mcu | stream | timeout_too_long | $T 2001*5752\n |
+to_mcu | stream | enable_two | $E 2*2A36\n |
+to_mcu | stream | query_with_value | $Q 1*85F6\n |
+to_mcu | stream | pid_negative | $P -1 0 0 0*9711\n |
+to_pc | stream | state_seq_too_big | $S 256 01 1 2 3 4 5 6 7 8*29A0\n |
+to_pc | stream | state_missing_wheel | $S 1 01 1 2 3 4 5 6 7*0662\n |
+to_pc | stream | state_one_digit_flags | $S 1 1 1 2 3 4 5 6 7 8*9580\n |
+to_pc | stream | state_position_overflow | $S 1 01 2147483648 2 3 4 5 6 7 8*27E7\n |
+to_pc | stream | state_velocity_out_of_range | $S 1 01 1 2 3 4 5 6 7 32768*9E56\n |
+to_pc | stream | info_short | $I 1 200*3B14\n |
+to_pc | frame | info_other_version | $I 2 200 2000 30000 0 10000*179E\n | I 2 200 2000 30000 0 10000
