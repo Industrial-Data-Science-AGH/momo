@@ -5,27 +5,32 @@ from pathlib import Path
 import mink
 import mujoco
 import numpy as np
-from lerobot.datasets.lerobot_dataset import LeRobotDataset
-
 from build_scene import HOME_POSE, build_model
+from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
 ARM_JOINTS = [f"arm_joint{i}" for i in range(1, 7)]
 BASE_JOINTS = ["base_x_joint", "base_y_joint", "base_yaw_joint"]
-R_DOWN = np.array([
-    [0.0, 0.0, 1.0],
-    [0.0, 1.0, 0.0],
-    [-1.0, 0.0, 0.0],
-])
+R_DOWN = np.array(
+    [
+        [0.0, 0.0, 1.0],
+        [0.0, 1.0, 0.0],
+        [-1.0, 0.0, 0.0],
+    ]
+)
 TASK_TEXT = "pick up the red cube and place it at the target position"
 GOAL_XY = np.array([0.44, -0.08], dtype=np.float64)
 
 
-def reset_episode(model: mujoco.MjModel, data: mujoco.MjData, cube_xy: np.ndarray) -> None:
+def reset_episode(
+    model: mujoco.MjModel, data: mujoco.MjData, cube_xy: np.ndarray
+) -> None:
     mujoco.mj_resetData(model, data)
     for jname, val in HOME_POSE.items():
         data.qpos[model.joint(jname).qposadr[0]] = val
         data.ctrl[model.actuator(jname).id] = val
-    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE["gripper_joint"]
+    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE[
+        "gripper_joint"
+    ]
 
     cq = model.joint("cube_freejoint").qposadr[0]
     cv = model.joint("cube_freejoint").dofadr[0]
@@ -50,7 +55,9 @@ def capture_frame(
     img_wrist = renderer.render().copy()
 
     return {
-        "observation.state": np.array([data.qpos[i] for i in state_qadr], dtype=np.float32),
+        "observation.state": np.array(
+            [data.qpos[i] for i in state_qadr], dtype=np.float32
+        ),
         "action": np.array([data.ctrl[i] for i in action_aid], dtype=np.float32),
         "observation.images.overview": img_overview,
         "observation.images.wrist": img_wrist,
@@ -88,7 +95,9 @@ def run_episode(
         orientation_cost=100.0,
         lm_damping=1.0,
     )
-    base_task.set_target(configuration.get_transform_frame_to_world("base_link", "body"))
+    base_task.set_target(
+        configuration.get_transform_frame_to_world("base_link", "body")
+    )
     posture_task = mink.PostureTask(model, cost=1e-2)
     posture_task.set_target_from_configuration(configuration)
 
@@ -100,13 +109,13 @@ def run_episode(
     rot = mink.SO3.from_matrix(R_DOWN)
 
     phases = [
-        ("hover", cube_start + np.array([0.0, 0.0, 0.06]),   0.50, 1.2, 0.3),
-        ("lower", cube_start + np.array([0.0, 0.0, 0.008]),  0.50, 1.0, 0.3),
+        ("hover", cube_start + np.array([0.0, 0.0, 0.06]), 0.50, 1.2, 0.3),
+        ("lower", cube_start + np.array([0.0, 0.0, 0.008]), 0.50, 1.0, 0.3),
         ("grasp", cube_start + np.array([0.0, 0.0, 0.008]), -0.12, 0.0, 1.0),
-        ("lift",  cube_start + np.array([0.0, 0.0, 0.08]),  -0.12, 1.2, 0.4),
-        ("move",  goal_pos + np.array([0.0, 0.0, 0.08]),    -0.12, 2.0, 0.4),
-        ("place", goal_pos + np.array([0.0, 0.0, 0.012]),   -0.12, 1.2, 0.3),
-        ("open",  goal_pos + np.array([0.0, 0.0, 0.012]),    0.50, 0.0, 0.6),
+        ("lift", cube_start + np.array([0.0, 0.0, 0.08]), -0.12, 1.2, 0.4),
+        ("move", goal_pos + np.array([0.0, 0.0, 0.08]), -0.12, 2.0, 0.4),
+        ("place", goal_pos + np.array([0.0, 0.0, 0.012]), -0.12, 1.2, 0.3),
+        ("open", goal_pos + np.array([0.0, 0.0, 0.012]), 0.50, 0.0, 0.6),
     ]
 
     dt = model.opt.timestep
@@ -165,10 +174,14 @@ def main() -> None:
     out_dir = Path(args.root)
     if out_dir.exists():
         if not args.overwrite:
-            raise FileExistsError(f"{out_dir} już istnieje. Użyj --overwrite albo innej ścieżki --root.")
+            raise FileExistsError(
+                f"{out_dir} już istnieje. Użyj --overwrite albo innej ścieżki --root."
+            )
         shutil.rmtree(out_dir)
 
-    joint_names = (BASE_JOINTS if args.include_base else []) + ARM_JOINTS + ["gripper_joint"]
+    joint_names = (
+        (BASE_JOINTS if args.include_base else []) + ARM_JOINTS + ["gripper_joint"]
+    )
     features = {
         "observation.state": {
             "dtype": "float32",
@@ -220,13 +233,22 @@ def main() -> None:
     try:
         while saved < args.num_episodes and attempts < max_attempts:
             attempts += 1
-            cube_xy = np.array([
-                rng.uniform(0.41, 0.48),
-                rng.uniform(0.03, 0.10),
-            ])
+            cube_xy = np.array(
+                [
+                    rng.uniform(0.41, 0.48),
+                    rng.uniform(0.03, 0.10),
+                ]
+            )
             frames, ok, xy_err, z_end = run_episode(
-                model, data, renderer, arm_map, gripper_id,
-                state_qadr, action_aid, cube_xy, args.fps,
+                model,
+                data,
+                renderer,
+                arm_map,
+                gripper_id,
+                state_qadr,
+                action_aid,
+                cube_xy,
+                args.fps,
             )
             status = "SAVED" if ok else "SKIP "
             print(

@@ -6,6 +6,8 @@ x-workspace: &workspace
   user: "${MOMO_UID:-1000}:${MOMO_GID:-1000}"
   init: true
   network_mode: none
+  # Fedora (SELinux) would otherwise deny access to the mounted repository.
+  security_opt: ["label=disable"]
   environment:
     HOME: /tmp
     ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST

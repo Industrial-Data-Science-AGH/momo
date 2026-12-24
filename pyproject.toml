@@ -1,0 +1,50 @@
+[project]
+name = "momo"
+version = "0.1.0"
+description = "VLA on wheels: comparing ACT, SmolVLA and π0.5 policies on a 6-axis arm and a Mecanum mobile base."
+readme = "README.md"
+# MIT except the arm's CAD files and meshes in robotic_arm_scaled/{cad,meshes}/,
+# which are derived from an unlicensed design (see README.md, "License").
+license = "MIT"
+license-files = ["LICENSE"]
+
+requires-python = "==3.12.*"
+dependencies = [
+    # Not imported directly: in the container pyarrow would otherwise pick up
+    # the NumPy 1.26 that ROS 2 installs from apt, and fail to import.
+    "numpy>=2",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 88
+# ROS 2 packages follow the ROS style and are checked by ament linters, not by ruff.
+extend-exclude = ["ros2_ws", "robotic_arm_scaled"]
+# pre-commit passes file names explicitly; without this ruff would ignore the line above.
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+# Training and running policies. Optional, because PyTorch is a large download:
+# uv sync --group policy
+policy = [
+    "lerobot[training]==0.6.1",
+    # LeRobot 0.6.1 requires torch<2.12.
+    "torch==2.11.*",
+]

@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>Launch files, controllers and RViz config of the Momo robot.</description>
   <maintainer email="todo@todo.todo">IDS AGH</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

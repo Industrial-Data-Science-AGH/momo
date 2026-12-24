@@ -1,9 +1,9 @@
-# Symulacja SO-101 Mecanum (MuJoCo) + Baseline ACT
+# Symulacja Momo (MuJoCo) + Baseline ACT
 
-Prosty pipeline symulacyjny dla zadania *pick-and-place* (przeniesienie czerwonej kostki do punktu docelowego) w MuJoCo z wykorzystaniem modelu `robotstudio_so101` oraz polityki **ACT** (Action Chunking with Transformers) z `lerobot 0.6.1`.
+Prosty pipeline symulacyjny dla zadania *pick-and-place* (przeniesienie czerwonej kostki do punktu docelowego) w MuJoCo z wykorzystaniem 6-osiowego ramienia z katedry w skali 27/32 (`robotic_arm_scaled`) oraz polityki **ACT** (Action Chunking with Transformers) z `lerobot 0.6.1`.
 
 ## Struktura katalogu
-- `build_scene.py` — budowa sceny MuJoCo (ramię SO-101, stół, kostka, kamery `overview_cam` i `wrist_cam`, opcjonalne przeguby bazy).
+- `build_scene.py` — budowa sceny MuJoCo (ramię 27/32, stół, kostka, kamery `overview_cam` i `wrist_cam`, opcjonalne przeguby bazy).
 - `record_demos.py` — skryptowane generowanie demonstracji i eksport do formatu `LeRobotDataset v3.0` (`video_backend="pyav"`).
 - `eval_act.py` — ewaluacja wytrenowanych checkpointów ACT w MuJoCo (obsługa `temporal_ensemble_coeff` oraz zapisu wideo porównawczego MP4).
 

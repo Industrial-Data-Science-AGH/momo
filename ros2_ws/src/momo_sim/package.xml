@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>MuJoCo simulation of the Momo mecanum base and scaled arm.</description>
   <maintainer email="todo@todo.todo">IDS AGH</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>

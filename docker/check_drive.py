@@ -4,9 +4,9 @@
 import argparse
 import time
 
+import rclpy
 from geometry_msgs.msg import TwistStamped
 from nav_msgs.msg import Odometry
-import rclpy
 from rclpy.parameter import Parameter
 
 
@@ -22,9 +22,15 @@ def check_drive(node):
     clock = node.get_clock()
 
     deadline = time.monotonic() + 30.0
-    while odom is None or not publisher.get_subscription_count() or not clock.now().nanoseconds:
+    while (
+        odom is None
+        or not publisher.get_subscription_count()
+        or not clock.now().nanoseconds
+    ):
         if time.monotonic() >= deadline:
-            raise RuntimeError("Timed out waiting for /odom, /cmd_vel and the ROS clock")
+            raise RuntimeError(
+                "Timed out waiting for /odom, /cmd_vel and the ROS clock"
+            )
         rclpy.spin_once(node, timeout_sec=0.1)
 
     start_x = odom.pose.pose.position.x
@@ -46,18 +52,24 @@ def check_drive(node):
     deadline = time.monotonic() + 10.0
     while abs(odom.twist.twist.linear.x) > 0.01:
         if time.monotonic() >= deadline:
-            raise RuntimeError("Odometry did not report a stop after /cmd_vel went silent")
+            raise RuntimeError(
+                "Odometry did not report a stop after /cmd_vel went silent"
+            )
         rclpy.spin_once(node, timeout_sec=0.1)
 
-    print(f"/odom: dx={distance:.3f} m, vx={speed:.3f} m/s, "
-          f"vx_after_timeout={odom.twist.twist.linear.x:.3f} m/s")
+    print(
+        f"/odom: dx={distance:.3f} m, vx={speed:.3f} m/s, "
+        f"vx_after_timeout={odom.twist.twist.linear.x:.3f} m/s"
+    )
     if distance < 0.10 or abs(speed - command.twist.linear.x) > 0.04:
         raise RuntimeError("Odometry did not match the forward command")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sim-time", action="store_true", help="Stamp commands with /clock")
+    parser.add_argument(
+        "--sim-time", action="store_true", help="Stamp commands with /clock"
+    )
     args = parser.parse_args()
 
     rclpy.init()

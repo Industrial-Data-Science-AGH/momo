@@ -5,22 +5,25 @@ from pathlib import Path
 import mujoco
 import numpy as np
 import torch
+from build_scene import HOME_POSE, build_model
 from lerobot.policies.act.modeling_act import ACTPolicy
 from lerobot.policies.factory import make_pre_post_processors
-
-from build_scene import HOME_POSE, build_model
 
 ARM_JOINTS = [f"arm_joint{i}" for i in range(1, 7)]
 BASE_JOINTS = ["base_x_joint", "base_y_joint", "base_yaw_joint"]
 GOAL_XY = np.array([0.44, -0.08], dtype=np.float64)
 
 
-def reset_episode(model: mujoco.MjModel, data: mujoco.MjData, cube_xy: np.ndarray) -> None:
+def reset_episode(
+    model: mujoco.MjModel, data: mujoco.MjData, cube_xy: np.ndarray
+) -> None:
     mujoco.mj_resetData(model, data)
     for jname, val in HOME_POSE.items():
         data.qpos[model.joint(jname).qposadr[0]] = val
         data.ctrl[model.actuator(jname).id] = val
-    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE["gripper_joint"]
+    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE[
+        "gripper_joint"
+    ]
 
     cq = model.joint("cube_freejoint").qposadr[0]
     cv = model.joint("cube_freejoint").dofadr[0]
@@ -116,6 +119,7 @@ def main() -> None:
 
     if args.temporal_ensemble_coeff is not None:
         from lerobot.policies.act.modeling_act import ACTTemporalEnsembler
+
         policy.config.temporal_ensemble_coeff = args.temporal_ensemble_coeff
         policy.config.n_action_steps = 1
         policy.temporal_ensembler = ACTTemporalEnsembler(
@@ -132,7 +136,9 @@ def main() -> None:
         pretrained_path=str(ckpt_dir),
     )
 
-    joint_names = (BASE_JOINTS if args.include_base else []) + ARM_JOINTS + ["gripper_joint"]
+    joint_names = (
+        (BASE_JOINTS if args.include_base else []) + ARM_JOINTS + ["gripper_joint"]
+    )
     model, data = build_model()
     state_qadr = [model.joint(j).qposadr[0] for j in joint_names]
     action_aid = [model.actuator(j).id for j in joint_names]
@@ -149,10 +155,12 @@ def main() -> None:
 
     try:
         for ep in range(args.num_episodes):
-            cube_xy = np.array([
-                rng.uniform(0.41, 0.48),
-                rng.uniform(0.03, 0.10),
-            ])
+            cube_xy = np.array(
+                [
+                    rng.uniform(0.41, 0.48),
+                    rng.uniform(0.03, 0.10),
+                ]
+            )
             reset_episode(model, data, cube_xy)
             policy.reset()
 
@@ -180,7 +188,7 @@ def main() -> None:
                 if ep == 0 and step == 0:
                     print(f"Step 0 OK | first action: {np.round(cmd, 3)}")
 
-                for aid, val in zip(action_aid, cmd):
+                for aid, val in zip(action_aid, cmd, strict=False):
                     data.ctrl[aid] = float(val)
 
                 for _ in range(steps_per_frame):

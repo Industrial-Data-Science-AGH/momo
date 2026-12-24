@@ -10,13 +10,11 @@
 
 ## Odpal i zobacz
 
-W Bash na hoście, z katalogu głównego repo. Najpierw obraz bazowy z Dockerfile Marcela (gałąź `feat/ci-cd`), potem obraz projektu:
+W Bash na hoście, z katalogu głównego repo. Najpierw obraz bazowy z głównego `Dockerfile`, potem obraz projektu:
 
 ```bash
 export MOMO_UID="$(id -u)" MOMO_GID="$(id -g)"
-base_dir=$(mktemp -d /tmp/momo-marcel.XXXXXX)
-git archive origin/feat/ci-cd Dockerfile pyproject.toml uv.lock .python-version | tar -x -C "$base_dir"
-docker build --platform "${MOMO_PLATFORM:-linux/amd64}" -t "${MARCEL_IMAGE:-momo-marcel:jazzy}" "$base_dir"
+docker build --platform "${MOMO_PLATFORM:-linux/amd64}" -t "${MARCEL_IMAGE:-momo-marcel:jazzy}" .
 docker compose -f docker/compose.yaml build build-test
 ```
 
@@ -83,4 +81,3 @@ Zobaczysz ruch w `/odom` i aktywny komponent `momo_real` z czterema zajętymi in
 
 - **Embedded.** Potwierdzić model i tryb serw, enkodery, multiplekser oraz przypisanie kół FL, FR, RL, RR. Wgrać firmware z profilu `nanoatmega328` lub `esp32dev` na docelową płytkę. Ustawić neutrum i znaki, zestroić PID prędkości przy 100 Hz, sprawdzić watchdog UART oraz sprzętowy E-STOP i wznowienie. Zmierzyć rozstaw środków kół i maksymalną prędkość. [Profile PlatformIO](../firmware/base_mcu/platformio.ini)
 - **Ramię.** Uzupełnić firmware STM32 o ciągłe zadawanie kątów oraz odczyt pozycji i prędkości. Podłączyć fizyczne przeguby do `ros2_control`, sprawdzić znaki, zera i limity, a następnie wykonać próbę tej samej akcji trajektorii i chwytaka na sprzęcie.
-

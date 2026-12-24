@@ -1,0 +1,29 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff-check
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=5120", "--enforce-all"]
+      - id: check-yaml
+      - id: check-toml
+      # CAD exports are generated files: do not rewrite them.
+      - id: end-of-file-fixer
+        exclude: \.(step|stl)$
+      - id: trailing-whitespace
+        exclude: \.(step|stl)$
+      - id: name-tests-test
+        args: ["--pytest-test-first"]
+      - id: detect-private-key

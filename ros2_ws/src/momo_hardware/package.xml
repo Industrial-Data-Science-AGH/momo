@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>ros2_control plugin of the Momo base (UART to the MCU) and a fake MCU for tests.</description>
   <maintainer email="todo@todo.todo">IDS AGH</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

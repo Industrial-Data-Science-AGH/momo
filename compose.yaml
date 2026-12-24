@@ -1,0 +1,8 @@
+services:
+  dev:
+    build: .
+    init: true
+    # Fedora (SELinux) would otherwise deny access to the mounted repository.
+    security_opt: ["label=disable"]
+    volumes:
+      - .:/workspace

@@ -1,10 +1,13 @@
 from pathlib import Path
-import numpy as np
+
 import mujoco
 import mujoco.viewer
+import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-URDF_PATH = REPO_ROOT / "robotic_arm_scaled" / "urdf" / "generated" / "mujoco_arm_on_base.urdf"
+URDF_PATH = (
+    REPO_ROOT / "robotic_arm_scaled" / "urdf" / "generated" / "mujoco_arm_on_base.urdf"
+)
 
 WHEEL_BODIES = [
     "front_left_wheel",
@@ -16,16 +19,16 @@ FINGER_BODIES = ["gripper_left_finger", "gripper_right_finger"]
 
 # (nazwa, (low, high), effort_limit, kp, kv) — effort ściśle z URDF
 ACTUATED_JOINTS = [
-    ("base_x_joint",   (-10.0, 10.0),      50.0, 200.0, 30.0),
-    ("base_y_joint",   (-10.0, 10.0),      50.0, 200.0, 30.0),
-    ("base_yaw_joint", (-np.pi, np.pi),    20.0,  80.0, 12.0),
-    ("arm_joint1",     (-1.5708, 0.7854),   0.8,  60.0,  6.0),
-    ("arm_joint2",     (0.1745, 2.3562),    3.0, 160.0, 16.0),
-    ("arm_joint3",     (-2.9671, 0.0),      0.85, 80.0,  8.0),
-    ("arm_joint4",     (-1.5708, 1.5708),   0.15, 12.0,  1.2),
-    ("arm_joint5",     (-1.5708, 1.5708),   0.4,  30.0,  3.0),
-    ("arm_joint6",     (-1.5708, 1.5708),   0.3,  20.0,  2.0),
-    ("gripper_joint",  (-0.1309, 0.6109),   0.3,  30.0,  2.5),
+    ("base_x_joint", (-10.0, 10.0), 50.0, 200.0, 30.0),
+    ("base_y_joint", (-10.0, 10.0), 50.0, 200.0, 30.0),
+    ("base_yaw_joint", (-np.pi, np.pi), 20.0, 80.0, 12.0),
+    ("arm_joint1", (-1.5708, 0.7854), 0.8, 60.0, 6.0),
+    ("arm_joint2", (0.1745, 2.3562), 3.0, 160.0, 16.0),
+    ("arm_joint3", (-2.9671, 0.0), 0.85, 80.0, 8.0),
+    ("arm_joint4", (-1.5708, 1.5708), 0.15, 12.0, 1.2),
+    ("arm_joint5", (-1.5708, 1.5708), 0.4, 30.0, 3.0),
+    ("arm_joint6", (-1.5708, 1.5708), 0.3, 20.0, 2.0),
+    ("gripper_joint", (-0.1309, 0.6109), 0.3, 30.0, 2.5),
 ]
 
 HOME_POSE = {
@@ -167,7 +170,9 @@ def build_model() -> tuple[mujoco.MjModel, mujoco.MjData]:
         act_id = model.actuator(jname).id
         data.qpos[qpos_adr] = val
         data.ctrl[act_id] = val
-    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE["gripper_joint"]
+    data.qpos[model.joint("gripper_mimic_joint").qposadr[0]] = HOME_POSE[
+        "gripper_joint"
+    ]
     mujoco.mj_forward(model, data)
 
     print(f"model.nu = {model.nu} | model.nq = {model.nq} | model.neq = {model.neq}")
