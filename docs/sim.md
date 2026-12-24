@@ -41,7 +41,7 @@ python3 -m momo_sim.scene /tmp/momo.xml
 
 Na każdym kole jest 12 pasywnych rolek z osiami pod kątem 45°. Każde koło ma własny siłownik prędkościowy. Przeniesienie ruchu na korpus wynika z kontaktu rolek z podłogą. Korpus ma swobodny przegub, więc poślizg może zmienić jego ruch względem odometrii.
 
-Rozstaw 0,260 m oznacza w modelu odległość między środkami kół, zgodnie z bieżącym `momo_description`. Ramię używa geometrii kolizyjnej z modelu CAD do kontaktu ze sceną, a palce chwytaka sprzęga ograniczenie równości MuJoCo. Wewnętrzne kolizje robota są wyłączone. LiDAR jest odwzorowany geometrycznie.
+Rozstaw 0,223 m oznacza w modelu odległość między środkami kół, zgodnie z bieżącym `momo_description`. Ramię używa geometrii kolizyjnej z modelu CAD do kontaktu ze sceną, a palce chwytaka sprzęga ograniczenie równości MuJoCo. Wewnętrzne kolizje robota są wyłączone. LiDAR jest odwzorowany geometrycznie.
 
 Stół, kostka i kamery bazują na `sim/build_scene.py`. Stół i kostkę przesunięto o 0,30 m w osi X, żeby zostawić miejsce na przejazd testowy. Tryb headless renderuje kamery przez EGL.
 

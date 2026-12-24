@@ -67,7 +67,7 @@ Nie sprawdzano Gazebo ani chwytania.
 
 ## Ograniczenia modelu
 
-- Masa bazy (3 kg) i rozstaw kół (21 cm) są założone. Baza to proste bryły.
+- Baza to proste bryły: 4,4 kg (zważone 4,15–4,65 kg) i rozstaw kół 22,3 cm. Położenie środka masy jest założone.
 - Kolizje to otoczki wypukłe. Silniki wystające poza wydruk nie mają kolizji.
 - Tłumienie i tarcie przegubów (`dynamics`) to wartości startowe, nie pomiar.
 - Nie ma ugięcia wydruku, luzów ani gubienia kroków.

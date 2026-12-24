@@ -79,7 +79,7 @@ def test_base_matches_measurements():
     for name in WHEELS:
         x, y, z = map(float, joints[name].find('origin').get('xyz').split())
         assert x == pytest.approx(0.1745 if 'front' in name else -0.1745)
-        assert y == pytest.approx(0.130 if 'left' in name else -0.130)
+        assert y == pytest.approx(0.223 / 2 if 'left' in name else -0.223 / 2)
         assert z == 0
     links = {link.get('name'): link for link in robot.findall('link')}
     cylinder = links['front_left_wheel'].find('collision/geometry/cylinder')

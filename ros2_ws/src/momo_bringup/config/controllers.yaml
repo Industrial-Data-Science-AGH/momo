@@ -31,9 +31,9 @@ base_controller:
 
     kinematics:
       wheels_radius: 0.0385  # średnica 0,077 m
-      # lx + ly = 0,349/2 + 0,260/2. NIEPEWNE: jeśli 0,260 m zmierzono po zewnętrznych ściankach kół,
-      # ma tu być 0.286. Sprawdzenie: 10 pełnych obrotów i porównanie z /odom.
-      sum_of_robot_center_projection_on_X_Y_axis: 0.3045
+      # lx + ly = 0,349/2 + 0,223/2, wymiary z momo_description/config/base.yaml.
+      # Sprawdzenie na robocie: 10 pełnych obrotów i porównanie z /odom.
+      sum_of_robot_center_projection_on_X_Y_axis: 0.286
 
     odom_frame_id: odom
     base_frame_id: base_footprint
@@ -45,7 +45,7 @@ base_controller:
     pose_covariance_diagonal: [0.01, 0.02, 1000.0, 1000.0, 1000.0, 0.03]
 
     # ZAŁOŻENIA do zmierzenia na robocie. Każda oś osobno mieści się w 10 rad/s koła
-    # (x, y: 7,8 rad/s; obrót: 7,9 rad/s), ale pełna prędkość na kilku osiach naraz już nie.
+    # (x, y: 7,8 rad/s; obrót: 7,4 rad/s), ale pełna prędkość na kilku osiach naraz już nie.
     linear:
       x: {max_velocity: 0.3, min_velocity: -0.3, max_acceleration: 1.0, max_deceleration: -1.5}
       y: {max_velocity: 0.3, min_velocity: -0.3, max_acceleration: 1.0, max_deceleration: -1.5}

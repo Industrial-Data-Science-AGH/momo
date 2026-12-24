@@ -4,10 +4,10 @@
 
 # --- zmierzone ---
 wheelbase: 0.349            # przód–tył, między środkami kół
-# NIEPEWNE: nie wiadomo, czy 0,260 to odległość między środkami kół, czy między ich zewnętrznymi
-# ściankami. Jeśli zewnętrznie, to track = 0.260 - 0.037 = 0.223, a lx+ly spada z 0.3045 do 0.286
-# (odometria obrotu różni się wtedy o ok. 6%; jazda w x i y się nie zmienia).
-track: 0.260                # lewe–prawe
+# 26,0 cm z pomiaru to odległość między ZEWNĘTRZNYMI krawędziami kół, więc między środkami jest
+# 26,0 - 3,7 = 22,3 cm. Zgadza się z szerokością całego robota (25,5-26 cm) i ze zdjęciem od spodu.
+# Do potwierdzenia miarką: zewnętrzna krawędź lewego koła - zewnętrzna krawędź prawego.
+track: 0.223                # lewe–prawe, między środkami kół
 wheel_radius: 0.0385        # średnica 0.077
 wheel_width: 0.037
 rear_overhang: 0.103        # środek tylnego koła od tylnego zderzaka

@@ -1,20 +1,20 @@
 <?xml version="1.0"?>
 <!--
-  Baza Mecanum uproszczona do brył. Wymiary z pomiarów zespołu (15.12.2026),
+  Baza Mecanum uproszczona do brył. Wymiary z pomiarów zespołu (15.12 i 22.12.2026),
   chyba że przy wartości jest ZAŁOŻENIE. Docelowo do podmiany na dokładny model bazy.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:property name="b_length" value="0.585"/>
   <xacro:property name="b_width" value="0.260"/>
   <xacro:property name="b_height" value="0.175"/>
-  <xacro:property name="b_wheel_r" value="0.0375"/>
-  <xacro:property name="b_wheelbase" value="0.350"/>
-  <xacro:property name="b_track" value="0.210"/>      <!-- ZAŁOŻENIE: ze zdjęcia, do zmierzenia -->
-  <xacro:property name="b_wheel_w" value="0.037"/>    <!-- ZAŁOŻENIE: ze zdjęcia -->
+  <xacro:property name="b_wheel_r" value="0.0385"/>
+  <xacro:property name="b_wheelbase" value="0.349"/>
+  <xacro:property name="b_track" value="0.223"/>      <!-- środki kół: 26,0 cm po zewnętrznych krawędziach minus koło 3,7 cm -->
+  <xacro:property name="b_wheel_w" value="0.037"/>
   <xacro:property name="b_clearance" value="0.027"/>  <!-- ZAŁOŻENIE: ze zdjęcia -->
   <xacro:property name="b_front_h" value="0.150"/>    <!-- ZAŁOŻENIE: niższy przód, ze zdjęcia -->
   <xacro:property name="b_front_l" value="0.170"/>    <!-- ZAŁOŻENIE: od przodu do skrzynki, ze zdjęcia -->
-  <xacro:property name="b_mass" value="2.4"/>         <!-- ZAŁOŻENIE: bez kół, do zważenia -->
+  <xacro:property name="b_mass" value="3.8"/>         <!-- bez kół; cała baza waży 4,15–4,65 kg, przyjęte 4,4 -->
   <xacro:property name="b_wheel_m" value="0.15"/>     <!-- ZAŁOŻENIE -->
 
   <xacro:macro name="base_body_shapes" params="tag">

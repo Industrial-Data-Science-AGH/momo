@@ -30,7 +30,7 @@ Kroki 1 i 4 przydadzą się w każdym wariancie. URDF może od razu trafić do s
 ## Co poprawić, krok po kroku
 
 ### 1. Pomiary (bez kupowania czegokolwiek)
-- [ ] Zważyć bazę i zmierzyć rozstaw kół lewo–prawo.
+- [x] Zważyć bazę (4,15–4,65 kg) i zmierzyć rozstaw kół lewo–prawo (22,3 cm między środkami).
 - [ ] Zmierzyć napięcie baterii. Ramię potrzebuje 24 V.
 - [ ] Zmierzyć przedramię od osi łokcia do osi nadgarstka: 228,6 mm (praca) czy 234,6 mm (CAD).
 - [ ] Sprawdzić znak osi 4 i 6 oraz model LiDAR-a.

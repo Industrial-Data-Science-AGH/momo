@@ -56,4 +56,4 @@ Trzeba też zdefiniować materiały `arm_green`, `arm_black` i `motor`, tak jak 
 
 - **To koncepcja, nie projekt do druku.** Zębatki nie mają zębów, a gniazda serw i silnika barku są do przerysowania.
 - **Licencja:** oryginał ([pasadrian/6-axis-robot-arm](https://github.com/pasadrian/6-axis-robot-arm)) jej nie ma. Siatki i pliki CAD są jego pochodną, więc **przed publikacją potrzebna jest zgoda autora**.
-- **Założenia:** masa bazy 3 kg, rozstaw kół 21 cm, wysokość skanu LiDAR-a. Pełna lista jest w PDF-ie.
+- **Założenia:** masa pojedynczego koła, prześwit i kształt przodu bazy, wysokość skanu LiDAR-a. PDF powstał przed pomiarami i zakłada jeszcze bazę 3 kg z rozstawem kół 21 cm.

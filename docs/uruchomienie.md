@@ -74,7 +74,7 @@ Zobaczysz ruch w `/odom` i aktywny komponent `momo_real` z czterema zajętymi in
 
 - Fizyczna baza, USB-UART z płytką, firmware na docelowych MCU i sprzętowy E-STOP wymagają prób na robocie.
 - Jetson/arm64, RViz w Compose i chwytanie kostki w MuJoCo wymagają osobnej weryfikacji. Compose uruchamia ROS lokalnie w każdym kontenerze.
-- Odometrię na prawdziwej podłodze trzeba porównać z pomiarem ruchu. Model używa 0,260 m pomiędzy środkami kół, a limit 10 rad/s na koło wymaga pomiaru.
+- Odometrię na prawdziwej podłodze trzeba porównać z pomiarem ruchu. Model używa 0,223 m pomiędzy środkami kół, a limit 10 rad/s na koło wymaga pomiaru.
 - Fizyczne ramię czeka na sterownik. Launcher `hw:=real` wymaga obecnie `arm:=false`.
 
 ## Co dalej dla zespołów

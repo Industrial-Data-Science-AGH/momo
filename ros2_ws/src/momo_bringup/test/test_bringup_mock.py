@@ -140,7 +140,7 @@ class TestMock(unittest.TestCase):
     def test_rotate(self):
         self.check_motion(wz=0.8)
         self.assertEqual(self.wheel_signs(), [-1, 1, -1, 1])
-        self.assertAlmostEqual(self.joints[WHEELS[1]][1], 0.8 * 0.3045 / 0.0385, delta=0.3)
+        self.assertAlmostEqual(self.joints[WHEELS[1]][1], 0.8 * 0.286 / 0.0385, delta=0.3)
 
     def test_stops_without_commands(self):
         """The base stops when /cmd_vel goes silent."""

@@ -42,31 +42,31 @@
   <joint name="base_footprint_joint" type="fixed">
     <parent link="base_footprint"/>
     <child link="base_link"/>
-    <origin xyz="0 0 0.0375"/>
+    <origin xyz="0 0 0.0385"/>
   </joint>
   <link name="base_link">
     <inertial>
-      <origin xyz="0 0 0.04750000000000001"/>
-      <mass value="2.4"/>
-      <inertia ixx="0.01802" ixy="0" ixz="0" iyy="0.072945" iyz="0" izz="0.08196499999999998"/>
+      <origin xyz="0 0 0.04650000000000001"/>
+      <mass value="3.8"/>
+      <inertia ixx="0.028531666666666667" ixy="0" ixz="0" iyy="0.11549624999999998" iyz="0" izz="0.12977791666666663"/>
     </inertial>
     <!-- Dół węższy o koła, góra na pełną szerokość. -->
     <visual>
-      <origin xyz="0 0 0.018500000000000003"/>
+      <origin xyz="0 0 0.0175"/>
       <geometry>
-        <box size="0.585 0.16299999999999998 0.05800000000000001"/>
+        <box size="0.585 0.176 0.05800000000000001"/>
       </geometry>
       <material name="base_black"/>
     </visual>
     <visual>
-      <origin xyz="-0.085 0 0.0925"/>
+      <origin xyz="-0.085 0 0.0915"/>
       <geometry>
         <box size="0.4149999999999999 0.26 0.08999999999999998"/>
       </geometry>
       <material name="base_black"/>
     </visual>
     <visual>
-      <origin xyz="0.20749999999999996 0 0.07999999999999999"/>
+      <origin xyz="0.20749999999999996 0 0.07899999999999999"/>
       <geometry>
         <box size="0.17 0.26 0.06499999999999999"/>
       </geometry>
@@ -74,19 +74,19 @@
     </visual>
     <!-- Dół węższy o koła, góra na pełną szerokość. -->
     <collision>
-      <origin xyz="0 0 0.018500000000000003"/>
+      <origin xyz="0 0 0.0175"/>
       <geometry>
-        <box size="0.585 0.16299999999999998 0.05800000000000001"/>
+        <box size="0.585 0.176 0.05800000000000001"/>
       </geometry>
     </collision>
     <collision>
-      <origin xyz="-0.085 0 0.0925"/>
+      <origin xyz="-0.085 0 0.0915"/>
       <geometry>
         <box size="0.4149999999999999 0.26 0.08999999999999998"/>
       </geometry>
     </collision>
     <collision>
-      <origin xyz="0.20749999999999996 0 0.07999999999999999"/>
+      <origin xyz="0.20749999999999996 0 0.07899999999999999"/>
       <geometry>
         <box size="0.17 0.26 0.06499999999999999"/>
       </geometry>
@@ -95,104 +95,104 @@
   <link name="front_left_wheel">
     <inertial>
       <mass value="0.15"/>
-      <inertia ixx="6.9846875e-05" ixy="0" ixz="0" iyy="0.00010546875" iyz="0" izz="6.9846875e-05"/>
+      <inertia ixx="7.2696875e-05" ixy="0" ixz="0" iyy="0.00011116875" iyz="0" izz="7.2696875e-05"/>
     </inertial>
     <visual>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
       <material name="wheel_yellow"/>
     </visual>
     <collision>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
     </collision>
   </link>
   <joint name="front_left_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="front_left_wheel"/>
-    <origin xyz="0.175 0.105 0"/>
+    <origin xyz="0.1745 0.1115 0"/>
     <axis xyz="0 1 0"/>
     <limit effort="2.0" velocity="10.0"/>
   </joint>
   <link name="front_right_wheel">
     <inertial>
       <mass value="0.15"/>
-      <inertia ixx="6.9846875e-05" ixy="0" ixz="0" iyy="0.00010546875" iyz="0" izz="6.9846875e-05"/>
+      <inertia ixx="7.2696875e-05" ixy="0" ixz="0" iyy="0.00011116875" iyz="0" izz="7.2696875e-05"/>
     </inertial>
     <visual>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
       <material name="wheel_yellow"/>
     </visual>
     <collision>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
     </collision>
   </link>
   <joint name="front_right_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="front_right_wheel"/>
-    <origin xyz="0.175 -0.105 0"/>
+    <origin xyz="0.1745 -0.1115 0"/>
     <axis xyz="0 1 0"/>
     <limit effort="2.0" velocity="10.0"/>
   </joint>
   <link name="rear_left_wheel">
     <inertial>
       <mass value="0.15"/>
-      <inertia ixx="6.9846875e-05" ixy="0" ixz="0" iyy="0.00010546875" iyz="0" izz="6.9846875e-05"/>
+      <inertia ixx="7.2696875e-05" ixy="0" ixz="0" iyy="0.00011116875" iyz="0" izz="7.2696875e-05"/>
     </inertial>
     <visual>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
       <material name="wheel_yellow"/>
     </visual>
     <collision>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
     </collision>
   </link>
   <joint name="rear_left_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="rear_left_wheel"/>
-    <origin xyz="-0.175 0.105 0"/>
+    <origin xyz="-0.1745 0.1115 0"/>
     <axis xyz="0 1 0"/>
     <limit effort="2.0" velocity="10.0"/>
   </joint>
   <link name="rear_right_wheel">
     <inertial>
       <mass value="0.15"/>
-      <inertia ixx="6.9846875e-05" ixy="0" ixz="0" iyy="0.00010546875" iyz="0" izz="6.9846875e-05"/>
+      <inertia ixx="7.2696875e-05" ixy="0" ixz="0" iyy="0.00011116875" iyz="0" izz="7.2696875e-05"/>
     </inertial>
     <visual>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
       <material name="wheel_yellow"/>
     </visual>
     <collision>
       <origin rpy="1.5707963267948966 0 0"/>
       <geometry>
-        <cylinder length="0.037" radius="0.0375"/>
+        <cylinder length="0.037" radius="0.0385"/>
       </geometry>
     </collision>
   </link>
   <joint name="rear_right_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="rear_right_wheel"/>
-    <origin xyz="-0.175 -0.105 0"/>
+    <origin xyz="-0.1745 -0.1115 0"/>
     <axis xyz="0 1 0"/>
     <limit effort="2.0" velocity="10.0"/>
   </joint>
@@ -280,7 +280,7 @@
   <joint name="lidar_mount_fixed" type="fixed">
     <parent link="base_link"/>
     <child link="lidar_mount"/>
-    <origin xyz="0.1925 0 0.1575"/>
+    <origin xyz="0.1925 0 0.1565"/>
   </joint>
   <link name="lidar_link">
     <inertial>
@@ -310,7 +310,7 @@
   <joint name="arm_mount" type="fixed">
     <parent link="base_link"/>
     <child link="arm_base_link"/>
-    <origin xyz="0.030 0 0.1425"/>
+    <origin xyz="0.030 0 0.1415"/>
   </joint>
   <link name="arm_base_link">
     <inertial>
