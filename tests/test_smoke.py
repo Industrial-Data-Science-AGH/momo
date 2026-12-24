@@ -1,5 +1,5 @@
-import so101_project
+import momo
 
 
 def test_package_imports() -> None:
-    assert so101_project.__name__ == "so101_project"
+    assert momo.__name__ == "momo"

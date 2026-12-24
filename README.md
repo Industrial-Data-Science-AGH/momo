@@ -1,5 +1,5 @@
-# so101-mecanum
-VLA na kółkach: ACT, SmolVLA i π0.5 na ramieniu SO-101 i bazie Mecanum (IDS AGH 2026/27)
+# Momo
+VLA na kółkach: ACT, SmolVLA i π0.5 na 6-osiowym ramieniu i bazie Mecanum (IDS AGH 2026/27)
 
 ## Docker
 

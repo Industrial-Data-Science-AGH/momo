@@ -1,5 +1,5 @@
 [project]
-name = "so101-project"
+name = "momo"
 version = "0.1.0"
 description = "VLA on wheels: comparing ACT, SmolVLA and π0.5 policies on a 6-axis arm and a Mecanum mobile base."
 readme = "README.md"
@@ -36,4 +36,11 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
+]
+# Training and running policies. Optional, because PyTorch is a large download:
+# uv sync --group policy
+policy = [
+    "lerobot[training]==0.6.1",
+    # LeRobot 0.6.1 requires torch<2.12.
+    "torch==2.11.*",
 ]

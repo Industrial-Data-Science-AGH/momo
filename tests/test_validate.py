@@ -7,7 +7,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from so101_project.validate import validate_dataset
+from momo.validate import validate_dataset
 
 CAMERA = "observation.images.up"
 
@@ -27,6 +27,7 @@ def make_dataset(
     root: Path,
     rows: list[dict[str, Any]],
     video: bytes | None = b"fake",
+    n_joints: int = 6,
     **info_overrides: Any,
 ) -> Path:
     """Write a minimal dataset in the LeRobot v3 layout."""
@@ -34,7 +35,11 @@ def make_dataset(
         "fps": 30,
         "total_episodes": 1,
         "total_frames": len(rows),
-        "features": {CAMERA: {"dtype": "video"}},
+        "features": {
+            "observation.state": {"dtype": "float32", "shape": [n_joints]},
+            "action": {"dtype": "float32", "shape": [n_joints]},
+            CAMERA: {"dtype": "video"},
+        },
     } | info_overrides
     (root / "meta").mkdir()
     (root / "meta" / "info.json").write_text(json.dumps(info))
@@ -52,6 +57,34 @@ def make_dataset(
 
 def test_valid_dataset(tmp_path: Path) -> None:
     assert validate_dataset(make_dataset(tmp_path, [frame(0), frame(1)])) == []
+
+
+@pytest.mark.parametrize("n_joints", [7, 10], ids=["arm_gripper", "arm_gripper_base"])
+def test_joint_count_comes_from_metadata(tmp_path: Path, n_joints: int) -> None:
+    vectors = {"observation.state": [0.0] * n_joints, "action": [0.0] * n_joints}
+    root = make_dataset(tmp_path, [frame(0, **vectors)], n_joints=n_joints)
+    assert validate_dataset(root) == []
+
+
+def test_joint_limit(tmp_path: Path) -> None:
+    root = make_dataset(tmp_path, [frame(0, action=[0.0] * 5 + [50.0])])
+    assert validate_dataset(root) == []
+    errors = validate_dataset(root, joint_limit=3.2)
+    assert len(errors) == 1
+    assert "row 0 action.5: " in errors[0]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"frame_index": 0}, "episode 0: frame_index is not 0, 1, 2, ..."),
+        ({"timestamp": 0.0}, "episode 0: timestamps do not increase"),
+    ],
+    ids=["repeated_index", "time_stands_still"],
+)
+def test_frame_order(tmp_path: Path, overrides: dict[str, Any], expected: str) -> None:
+    root = make_dataset(tmp_path, [frame(0), frame(1, **overrides)])
+    assert validate_dataset(root) == [expected]
 
 
 @pytest.mark.parametrize(
