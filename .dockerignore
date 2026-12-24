@@ -1,0 +1,5 @@
+# The image needs only the dependency files, the rest is mounted at runtime.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
