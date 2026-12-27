@@ -34,7 +34,7 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRe
 from OCP.GC import GC_MakeArcOfCircle, GC_MakeSegment  # noqa: E402
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus  # noqa: E402
 from OCP.GeomAPI import GeomAPI_Interpolate  # noqa: E402
-from OCP.gp import gp_Ax1, gp_Ax2, gp_Circ, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec  # noqa: E402
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec  # noqa: E402
 from OCP.GProp import GProp_GProps  # noqa: E402
 from OCP.IFSelect import IFSelect_RetDone  # noqa: E402
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain  # noqa: E402
@@ -204,6 +204,32 @@ OTWOR_D = {'4_na_wal_silnika': 5.05}
 DNO_OTWORU_OD_KOLNIERZA = 25.0       # dno otworu po pogłębieniu (POGLEBIENIE_OTWORU, RAMIE.md D6)
 POCZATEK_PLASKA_OD_KOLNIERZA = 11.0  # od tego miejsca do dna otwór ma płask
 SCIANKA_PIASTY_MIN = 3.0
+
+# Zadanie 7. Rozstawy osi pod paski zamknięte (mm). Pasek ma być o ok. 0,5-0,7 dłuższy niż droga wokół kół, resztę
+# wybiera napinacz (rolka Ø9). Osie J1-J6 stoją, przesuwają się silniki osi 1 i 5 oraz koło pośrednie i silnik osi 3.
+# O ile przesunąć, skrypt liczy sam: rozstaw zmierzony w częściach minus nowy. Rozstawy od Kacpra (27.12.2026).
+ROZSTAW_OS1 = 139.6         # koła 16 i 108, pasek 410: silnik w stronę osi J1
+ROZSTAW_OS3_ST2 = 132.9     # koła 27 i 54, pasek 348: koło pośrednie w stronę barku; silnik jedzie razem z nim, więc
+                            # stopień 1 (16 i 54, pasek 260) zostaje jak w oryginale
+ROZSTAW_OS5 = 138.2         # koła 16 i 54, pasek 348: silnik w stronę łokcia
+SCIANKA_MIN = 1.2           # najcieńsza ścianka: 3 obrysy po 0,4
+SCIANKA_SRUBY_BARKU = 2.0   # między wnęką silnika osi 3 a śrubą M3 do 2_zebatka_108 (warunek z karty zadania)
+LEB_M3 = 5.5                # łeb M3 (ISO 4762)
+LUZ_KANALU_LBA = 0.35       # kanał na łeb śruby silnika: promień większy od łba o tyle
+# Gdzie części mają stały przekrój, czyli gdzie wolno je skrócić albo dosztukować (s = odległość od osi J1, J2 albo J3
+# wzdłuż członu, t = w poprzek). Skrypt sprawdza, czy przekrój po obu stronach cięcia jest ten sam.
+# Części podstawy: pasy (t od, t do, s cięcia); wszystko dalej przysuwa się do osi J1.
+CIECIA_OS1 = {
+    # Po bokach cięcie między uchem śruby M3 a słupkiem wkładek, w środku za szczelinami napinacza: szczeliny stoją.
+    '1_podstawa_silnik_dol': [(-60.0, -33.2, 96.0), (-33.2, 33.2, 107.0), (33.2, 60.0, 96.0)],
+    '1_gora_podstawy_nakladka': [(-60.0, 60.0, 88.0)],
+}
+CZESC_SILNIKA_OS1 = '1_gora_podstawy_silnik'   # bez zmian, w złożeniu jedzie z silnikiem
+# Części członów: (największe |t|, zakres w poprzek płyty (x złożenia od osi), s początku, s końca przesuwanego odcinka).
+# Śruby M2 łączące połówki leżą poza tym zakresem i zostają.
+RDZEN_OS3 = {'3_ramie_glowne': (25.5, (-1.0, 40.0), 43.03, 186.0),     # silnik, szczeliny stopnia 1, opora koła pośr.
+             '3_ramie_klapa': (25.5, (-40.0, 1.0), 100.0, 186.0)}      # czop koła pośredniego
+RDZEN_OS5 = {'4_przedramie_silnik': (30.0, (-30.0, 0.0), 43.03, 125.0)}   # silnik i szczeliny napinacza
 
 # ---------------------------------------------------------------------------
 # UCHWYT BARKU W ZŁOŻENIACH (nie zmienia części w cad/step ani cad/stl; używa tego też zlozenie_zakupy.py)
@@ -1369,7 +1395,312 @@ def zadanie6(parts):
     return notes
 
 
-ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6]
+# ---------------------------------------------------------------------------
+# Zadanie 7: rozstawy osi pod paski zamknięte
+# ---------------------------------------------------------------------------
+def os_kola(name):
+    """Punkt na osi koła zębatego w złożeniu (środek wieńca)."""
+    return gp_Pnt(*pasmo_zebow(name)[0])
+
+
+def uklad_czlonu(p, q, z):
+    """Położenie złożenie -> układ członu: początek p, X (s) w stronę q, Z = kierunek z (oś kół), Y (t) w poprzek."""
+    t = gp_Trsf()
+    t.SetTransformation(gp_Ax3(p, z, gp_Dir(gp_Vec(p, q))))
+    return t
+
+
+def uklad_czesci(name, u):
+    """Położenie część -> układ członu u, z osiami dokładnie wzdłuż osi pliku części. Oś w złożeniu oryginału bywa
+    odchylona od osi części o tysięczne stopnia: przesuwanie wzdłuż niej zostawiało na cięciu mikrostopień."""
+    tr = u.Multiplied(polozenie(name))
+    m = [[tr.Value(i, j) for j in (1, 2, 3)] for i in (1, 2, 3)]
+    r = [[float(round(x)) for x in w] for w in m]
+    if max(abs(a - b) for v, w in zip(m, r) for a, b in zip(v, w)) > 1e-3:
+        raise RuntimeError(f'{name}: osie części nie leżą wzdłuż członu')
+    o = gp_Pnt(0, 0, 0).Transformed(tr.Inverted())      # początek układu członu we współrzędnych części
+    o = (o.X(), o.Y(), o.Z())
+    out = gp_Trsf()
+    out.SetValues(*(x for w in r for x in (*w, -sum(a * b for a, b in zip(w, o)))))
+    return out
+
+
+def osie_otworow(shape, tr, d, tol=0.02):
+    """Osie otworów Ø d równoległych do Z układu tr: lista (s, t) bez powtórzeń."""
+    out = []
+    for a, b in konce_otworow(shape, d):
+        a, b = a.Transformed(tr), b.Transformed(tr)
+        if math.hypot(a.X() - b.X(), a.Y() - b.Y()) < 1e-3 \
+                and all(math.dist(o, (a.X(), a.Y())) > tol for o in out):
+            out.append((a.X(), a.Y()))
+    return out
+
+
+def skrzynka(tr, s0, s1, t0, t1, z0, z1):
+    """Prostopadłościan podany w układzie członu, przeniesiony do układu części (tr: część -> układ członu)."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    box = BRepPrimAPI_MakeBox(gp_Pnt(s0, t0, z0), gp_Pnt(s1, t1, z1)).Shape()
+    return BRepBuilderAPI_Transform(box, tr.Inverted(), True).Shape()
+
+
+def przesuniety(shape, tr, d):
+    """Kopia bryły przesunięta o d w stronę początku układu członu (wzdłuż -s)."""
+    t = gp_Trsf()
+    t.SetTranslation(gp_Vec(-d, 0, 0).Transformed(tr.Inverted()))
+    return BRepBuilderAPI_Transform(shape, t, True).Shape()
+
+
+def clean_bez_kul(shape):
+    """Jak clean, ale nie scala kieszeni bieżni: scalone sfery psuły bryłę po zapisie do STEP (patrz repocket)."""
+    from OCP.TopAbs import TopAbs_EDGE
+    u = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    for f in faces(shape):
+        if BRepAdaptor_Surface(f).GetType() == GeomAbs_Sphere:
+            ex = TopExp_Explorer(f, TopAbs_EDGE)
+            while ex.More():
+                u.KeepShape(ex.Current())
+                ex.Next()
+    u.Build()
+    return one_solid(u.Shape())
+
+
+def wspolna(a, b):
+    return BRepAlgoAPI_Common(a, b).Shape()
+
+
+def ten_sam_przekroj(shape, tr, s0, s1, t0, t1, z0, z1, name):
+    """Sprawdza, że plasterki 0,1 mm przy s0 i s1 mają tę samą objętość i środek (przekrój się zgadza)."""
+    w = []
+    for s in (s0, s1):
+        g = GProp_GProps()
+        BRepGProp.VolumeProperties_s(wspolna(shape, skrzynka(tr, s - 0.05, s + 0.05, t0, t1, z0, z1)), g)
+        c = g.CentreOfMass().Transformed(tr)
+        w.append((g.Mass(), c.X() - s, c.Y(), c.Z()))
+    if w[0][0] < 0.1 or max(abs(a - b) for a, b in zip(*w)) > 2e-3:
+        raise RuntimeError(f'{name}: przekroje w s = {s0:.2f} i {s1:.2f} są różne: {w}')
+
+
+def skroc(shape, name, tr, pasy, d):
+    """Usuwa z każdego pasa (t0, t1, s cięcia) odcinek długości d i dosuwa resztę do osi (s maleje)."""
+    v0, ubytek, kawalki, big = volume(shape), 0.0, [], 300.0
+    for t0, t1, s in pasy:
+        ten_sam_przekroj(shape, tr, s, s + d, t0, t1, -big, big, name)
+        ubytek += volume(wspolna(shape, skrzynka(tr, s, s + d, t0, t1, -big, big)))
+        kawalki.append(wspolna(shape, skrzynka(tr, -big, s, t0, t1, -big, big)))
+        kawalki.append(przesuniety(wspolna(shape, skrzynka(tr, s + d, big, t0, t1, -big, big)), tr, d))
+    wynik = clean(fuse_many(kawalki[0], kawalki[1:]))
+    if abs(v0 - ubytek - volume(wynik)) > 0.05:
+        raise RuntimeError(f'{name}: po skróceniu V = {volume(wynik):.2f} zamiast {v0 - ubytek:.2f} mm3')
+    return wynik
+
+
+def przesun_rdzen(shape, name, tr, rdzen, d):
+    """Przesuwa środkowy odcinek części o d w stronę osi s = 0. Z przodu znika d stałego przekroju, z tyłu zostaje
+    d oryginału (musi mieć ten sam przekrój, co koniec przesuwanego odcinka)."""
+    tm, (z0, z1), sa, sb = rdzen
+    ten_sam_przekroj(shape, tr, sb - d, sb, -tm, tm, z0, z1, name)
+    v0 = volume(shape)
+    ubytek = volume(wspolna(shape, skrzynka(tr, sa, sa + d, -tm, tm, z0, z1)))
+    przyrost = volume(wspolna(shape, skrzynka(tr, sb - d, sb, -tm, tm, z0, z1)))
+    srodek = przesuniety(wspolna(shape, skrzynka(tr, sa + d, sb, -tm, tm, z0, z1)), tr, d)
+    wynik = clean_bez_kul(fuse(cut(shape, [skrzynka(tr, sa, sb - d, -tm, tm, z0, z1)]), srodek))
+    if abs(v0 - ubytek + przyrost - volume(wynik)) > 0.05:
+        raise RuntimeError(f'{name}: po przesunięciu V = {volume(wynik):.2f} zamiast {v0 - ubytek + przyrost:.2f} mm3')
+    return wynik
+
+
+def plaszczyzny_s(shape, tr, s, tol=0.05):
+    """Płaskie ściany prostopadłe do osi członu blisko s: lista (s, t0, t1, z0, z1, normalna +1/-1, ściana)."""
+    out = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() != GeomAbs_Plane or abs(a.Plane().Axis().Direction().Transformed(tr).X()) < 0.99999:
+            continue
+        p, n = gp_Pnt(), gp_Vec()
+        BRepGProp_Face(f).Normal((a.FirstUParameter() + a.LastUParameter()) / 2,
+                                 (a.FirstVParameter() + a.LastVParameter()) / 2, p, n)
+        p = p.Transformed(tr)
+        if abs(p.X() - s) < tol:
+            b = Bnd_Box()
+            BRepBndLib.AddOptimal_s(BRepBuilderAPI_Transform(f, tr, True).Shape(), b, False, False)
+            q, r = b.CornerMin(), b.CornerMax()
+            out.append((p.X(), q.Y(), r.Y(), q.Z(), r.Z(), 1.0 if n.Transformed(tr).X() > 0 else -1.0, f))
+    return out
+
+
+def przedluz_wneke_silnika(shape, name, tr, wneka, d):
+    """Wnęka na korpus silnika po przesunięciu o d wchodzi w lity początek części: wycina brakujący odcinek.
+    wneka: przednia ściana wnęki przed przesunięciem (z plaszczyzny_s). Zwraca (bryła, s tej ściany po zmianie)."""
+    v0 = volume(shape)
+    # narzędzie ze ściany wnęki, a nie z jej wymiarów: boki leżą wtedy dokładnie w płaszczyznach wnęki
+    narz = BRepPrimAPI_MakePrism(wneka[6], gp_Vec(-d, 0, 0).Transformed(tr.Inverted())).Shape()
+    ubytek = volume(wspolna(shape, narz))
+    wynik = clean_bez_kul(cut(shape, [narz]))
+    if ubytek < 1.0 or abs(v0 - ubytek - volume(wynik)) > 0.05:
+        raise RuntimeError(f'{name}: wnęka silnika: ubytek {v0 - volume(wynik):.2f} zamiast {ubytek:.2f} mm3')
+    return wynik, wneka[0] - d
+
+
+def porownaj_otwory(stara, nowa, name, tr, d, ile_przesunietych):
+    """Każdy otwór ma tę samą oś i średnicę co przed zmianą albo jest przesunięty dokładnie o d wzdłuż członu."""
+    def otwory(shape):
+        out = []
+        for f in faces(shape):
+            a = BRepAdaptor_Surface(f)
+            if a.GetType() != GeomAbs_Cylinder or not is_hole(f) or 2 * a.Cylinder().Radius() > 26.0:
+                continue
+            ax = a.Cylinder().Axis().Transformed(tr)
+            k = gp_Vec(ax.Direction())
+            o = gp_Vec(ax.Location().X(), ax.Location().Y(), ax.Location().Z())
+            o = o - k * o.Dot(k)
+            w = (2 * a.Cylinder().Radius(), o.X(), o.Y(), o.Z(), abs(k.X()), abs(k.Y()), abs(k.Z()))
+            if all(math.dist(w, q) > 0.01 for q in out):
+                out.append(w)
+        return out
+    a, b = otwory(stara), otwory(nowa)
+    stoi = [w for w in a if any(math.dist(w, q) < 0.002 for q in b)]
+    jedzie = [w for w in a if w not in stoi
+              and any(math.dist((w[0], w[1] - d) + w[2:], q) < 0.002 for q in b)]
+    if len(stoi) + len(jedzie) != len(a) or len(b) != len(a) or len(jedzie) != ile_przesunietych:
+        raise RuntimeError(f'{name}: otwory: było {len(a)}, jest {len(b)}, bez zmian {len(stoi)}, przesunięte o {d:.3f}: '
+                           f'{len(jedzie)} (oczekiwano {ile_przesunietych})')
+    return f'osie otworów: {len(stoi)} bez zmian, {len(jedzie)} przesunięte o {d:.3f}'
+
+
+def przesuniecie_os1():
+    """O ile silnik osi 1 przysuwa się do osi J1: rozstaw w oryginale (27/32) minus ROZSTAW_OS1. Kierunek: +y."""
+    if 'os1' not in _PRZESUNIECIA:
+        fcstd, body, _ = base.PARTS[CZESC_SILNIKA_OS1]
+        raw = base.scaled(base.load(fcstd, body).Located(TopLoc_Location()))
+        (a, _), = konce_otworow(raw, 30.0 * base.SCALE)      # otwór na czop silnika, w oryginale Ø30
+        a, o = a.Transformed(polozenie_oryginalu(CZESC_SILNIKA_OS1)), os_kola('1_zebatka_108')
+        if abs(a.X() - o.X()) > 0.01 or a.Y() > o.Y():
+            raise RuntimeError('silnik osi 1 nie leży na prostej x = 0 po stronie -y')
+        _PRZESUNIECIA['os1'] = math.hypot(a.X() - o.X(), a.Y() - o.Y()) - ROZSTAW_OS1
+    return _PRZESUNIECIA['os1']
+
+
+_PRZESUNIECIA = {}
+
+
+def os_kola_posredniego(klapa, tr_klapy):
+    """Oś koła pośredniego osi 3 z czopu Ø(7 - LUZ_CZOPU) w 3_ramie_klapa, w układzie tr_klapy."""
+    osie = []
+    for f in faces(klapa):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Cylinder and abs(2 * a.Cylinder().Radius() - (LOZYSKO_607_d - LUZ_CZOPU)) < 0.01 \
+                and not is_hole(f):
+            osie.append(a.Cylinder().Axis().Location().Transformed(tr_klapy))
+    if len(osie) != 1:
+        raise RuntimeError(f'3_ramie_klapa: {len(osie)} czopów koła pośredniego zamiast 1')
+    return osie[0]
+
+
+def silnik_i_wneka(shape, name, tr, d_czopu, s_wneki):
+    """(s osi silnika, przednia ściana wnęki z plaszczyzny_s); silnik ma leżeć na linii t = 0."""
+    os_s = osie_otworow(shape, tr, d_czopu)
+    wn = [w for w in plaszczyzny_s(shape, tr, s_wneki) if w[5] > 0 and w[2] - w[1] > 30.0]
+    if len(os_s) != 1 or abs(os_s[0][1]) > 0.01 or len(wn) != 1:
+        raise RuntimeError(f'{name}: silnik {os_s}, wnęka {wn}')
+    return os_s[0][0], wn[0]
+
+
+def zadanie7(parts):
+    """Silniki osi 1 i 5 oraz koło pośrednie z silnikiem osi 3 w rozstawach pod paski zamknięte (ROZSTAW_*)."""
+    notes = {}
+    j1, j2, j3, j5 = (os_kola(n) for n in ('1_zebatka_108', '2_zebatka_108', '3_zebatka_54', '5_zebatka_54'))
+
+    # --- oś 1: podstawa silnika i nakładka krótsze, płytka silnika jedzie w złożeniu (polozenie) ---
+    d1 = przesuniecie_os1()
+    u1 = uklad_czlonu(gp_Pnt(j1.X(), j1.Y(), 0), gp_Pnt(j1.X(), j1.Y() - 100, 0), gp_Dir(0, 0, 1))
+    for name, pasy in CIECIA_OS1.items():
+        stara, tr = parts[name], uklad_czesci(name, u1)
+        parts[name] = skroc(stara, name, tr, pasy, d1)
+        # podstawa: 3 pary otworów wkładek; nakładka: 2 śruby (przelot i łeb) i 1 z 2 otworów Ø3,54
+        op = porownaj_otwory(stara, parts[name], name, tr, d1, {'1_podstawa_silnik_dol': 6}.get(name, 5))
+        notes[name] = f'krótsza o {d1:.3f} (rozstaw osi 1 {ROZSTAW_OS1 + d1:.3f} -> {ROZSTAW_OS1}); {op}'
+
+    # --- oś 3: koło pośrednie i silnik w stronę barku ---
+    p2, p3 = gp_Pnt(0, j2.Y(), j2.Z()), gp_Pnt(0, j3.Y(), j3.Z())
+    u3, l3 = uklad_czlonu(p2, p3, gp_Dir(1, 0, 0)), p2.Distance(p3)
+    tr = {n: uklad_czesci(n, u3) for n in RDZEN_OS3}
+    pos = os_kola_posredniego(parts['3_ramie_klapa'], tr['3_ramie_klapa'])
+    if abs(pos.Y()) > 0.01:
+        raise RuntimeError(f'koło pośrednie {pos.Y():.3f} mm od prostej J2-J3')
+    d3 = ROZSTAW_OS3_ST2 - (l3 - pos.X())        # o tyle koło ma się oddalić od łokcia, czyli zbliżyć do barku
+    name = '3_ramie_glowne'
+    stara = parts[name]
+    s_sil, wneka = silnik_i_wneka(stara, name, tr[name], 30.0 * base.SCALE, 54.0 * base.SCALE)
+    przod = min(w[0] for w in plaszczyzny_s(stara, tr[name], 46.0 * base.SCALE))
+    blok = min(w[0] for w in plaszczyzny_s(stara, tr[name], RDZEN_OS3[name][2]))
+    rdzen = RDZEN_OS3[name][:2] + (blok,) + RDZEN_OS3[name][3:]
+    s = przesun_rdzen(stara, name, tr[name], rdzen, d3)
+    s, s_wn = przedluz_wneke_silnika(s, name, tr[name], wneka, d3)
+    # przesuwają się: 4 śruby i czop silnika, oś koła pośredniego, 4 końce szczelin stopnia 1 (po 2 średnice)
+    op = porownaj_otwory(stara, s, name, tr[name], d3, 4 + 1 + 1 + 8)
+    # łby 2 śrub silnika bliższych barku zachodziłyby na lity blok: kanał od strony podziału ramienia aż do łba
+    r_kan = LEB_M3 / 2 + LUZ_KANALU_LBA
+    bliskie = [o for o in osie_otworow(s, tr[name], 3.40) if o[0] < s_sil - d3]
+    z_lba = min(b.Transformed(tr[name]).Z() for o in konce_otworow(s, 3.40) for b in o)
+    if len(bliskie) != 2:
+        raise RuntimeError(f'{name}: {len(bliskie)} śrub silnika po stronie barku zamiast 2')
+    v0, kanaly = volume(s), []
+    for a, b in bliskie:
+        walec = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(a, b, -1.0), gp_Dir(0, 0, 1)), r_kan, z_lba + 1.0).Shape()
+        kanaly.append(BRepBuilderAPI_Transform(walec, tr[name].Inverted(), True).Shape())
+    ubytek = sum(volume(wspolna(s, k)) for k in kanaly)
+    s = one_solid(clean(cut(s, kanaly)))
+    if min(volume(wspolna(s, k)) for k in kanaly) < -1e-3 or max(volume(wspolna(s, k)) for k in kanaly) > 1e-3 \
+            or ubytek < 1.0 or abs(v0 - ubytek - volume(s)) > 0.05:
+        raise RuntimeError(f'{name}: kanały łbów: ubytek {v0 - volume(s):.2f} zamiast {ubytek:.2f} mm3')
+    sciana_kan = bliskie[0][0] - r_kan - przod
+    # ścianki: wnęka i kanał do czoła przy 2_zebatka_108, wnęka i kanał do śrub M3 (Ø3,88 wzdłuż ramienia)
+    sruby = [(a.Transformed(tr[name]).Y(), a.Transformed(tr[name]).Z()) for a, _ in konce_otworow(s, 4.6 * base.SCALE)]
+    do_sruby = min(min(math.hypot(max(abs(t) - wneka[2], 0), max(wneka[3] - z, 0)),
+                       abs(abs(t) - abs(bliskie[0][1])) - r_kan) for t, z in sruby) - 2.3 * base.SCALE
+    if len(sruby) != 2 or min(s_wn - przod, sciana_kan) < SCIANKA_MIN or do_sruby < SCIANKA_SRUBY_BARKU:
+        raise RuntimeError(f'{name}: ścianki przy barku: {s_wn - przod:.2f}, {sciana_kan:.2f}, do śruby M3 {do_sruby:.2f}')
+    parts[name] = s
+    notes[name] = (f'silnik i koło pośrednie o {d3:.3f} w stronę barku (stopień 2: {ROZSTAW_OS3_ST2 - d3:.3f} -> '
+                   f'{ROZSTAW_OS3_ST2}, stopień 1: {pos.X() - s_sil:.3f}); 2 kanały Ø{2 * r_kan:.1f} na łby śrub silnika '
+                   f'({v0 - volume(s):.1f} mm3); ścianka wnęka-czoło {s_wn - przod:.2f}, kanał-czoło {sciana_kan:.2f}, '
+                   f'wnęka/kanał-śruba M3 {do_sruby:.2f}; {op}')
+    name = '3_ramie_klapa'
+    stara = parts[name]
+    parts[name] = przesun_rdzen(stara, name, tr[name], RDZEN_OS3[name], d3)
+    pos2 = os_kola_posredniego(parts[name], tr[name])
+    if abs(l3 - pos2.X() - ROZSTAW_OS3_ST2) > 1e-3 or abs(pos2.Y()) > 0.01:
+        raise RuntimeError(f'koło pośrednie wyszło {l3 - pos2.X():.3f} od J3')
+    notes[name] = (f'czop koła pośredniego o {d3:.3f} w stronę barku; '
+                   + porownaj_otwory(stara, parts[name], name, tr[name], d3, 0))
+
+    # --- oś 5: silnik w stronę łokcia ---
+    name = '4_przedramie_silnik'
+    p3, p5 = gp_Pnt(j5.X(), j3.Y(), j3.Z()), gp_Pnt(j5.X(), j5.Y(), j5.Z())
+    u5 = uklad_czesci(name, uklad_czlonu(p3, p5, gp_Dir(1, 0, 0)))
+    stara = parts[name]
+    s_sil, wneka = silnik_i_wneka(stara, name, u5, base.PILOT[25.0][0], 54.0 * base.SCALE)
+    d5 = ROZSTAW_OS5 - (p3.Distance(p5) - s_sil)
+    przod = min(w[0] for w in plaszczyzny_s(stara, u5, 46.0 * base.SCALE))
+    blok = min(w[0] for w in plaszczyzny_s(stara, u5, RDZEN_OS5[name][2]))
+    rdzen = RDZEN_OS5[name][:2] + (blok,) + RDZEN_OS5[name][3:]
+    s = przesun_rdzen(stara, name, u5, rdzen, d5)
+    s, s_wn = przedluz_wneke_silnika(s, name, u5, wneka, d5)
+    # najcieńsza ścianka: od wnęki do kieszeni kulek na czole (kula KULKA_D / 2 + LUZ_KULKI)
+    dno = max(a.Sphere().Location().Transformed(u5).X() + a.Sphere().Radius()
+              for a in (BRepAdaptor_Surface(f) for f in faces(s)) if a.GetType() == GeomAbs_Sphere)
+    leb = min(o[0] for o in osie_otworow(s, u5, 3.40)) - LEB_M3 / 2 - blok
+    if s_wn - dno < SCIANKA_MIN or leb < LUZ_KANALU_LBA:
+        raise RuntimeError(f'{name}: ścianka wnęka-kieszeń kulki {s_wn - dno:.2f}, luz łba śruby silnika {leb:.2f}')
+    parts[name] = s
+    op = porownaj_otwory(stara, s, name, u5, d5, 4 + 1 + 8)
+    notes[name] = (f'silnik i szczeliny napinacza o {d5:.3f} w stronę łokcia (rozstaw {ROZSTAW_OS5 - d5:.3f} -> '
+                   f'{ROZSTAW_OS5}); ścianka wnęka-czoło {s_wn - przod:.2f}, wnęka-kieszeń kulki {s_wn - dno:.2f}, luz łba '
+                   f'śruby silnika do czoła {leb:.2f}; {op}')
+    return notes
+
+
+ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6, zadanie7]
 
 
 # ---------------------------------------------------------------------------
@@ -1384,6 +1715,16 @@ def write_part(name, shape):
 
 
 def polozenie(name):
+    """Położenie części w złożeniu: jak w oryginale, a płytka silnika osi 1 dosunięta do osi J1 (zadanie 7)."""
+    t = polozenie_oryginalu(name)
+    if name == CZESC_SILNIKA_OS1:
+        d = gp_Trsf()
+        d.SetTranslation(gp_Vec(0, przesuniecie_os1(), 0))
+        t = d.Multiplied(t)
+    return t
+
+
+def polozenie_oryginalu(name):
     """Położenie części w złożeniu z pliku FreeCAD oryginału, przesunięcie w skali 27/32."""
     fcstd, body, _ = base.PARTS[name]
     loc = base.load(fcstd, body).Location().Transformation()

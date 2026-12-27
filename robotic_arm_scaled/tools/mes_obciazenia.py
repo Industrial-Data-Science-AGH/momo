@@ -59,9 +59,9 @@ CZESCI = {
     'arm_link4': ['4_na_wal_silnika', '4_przedramie_silnik', '4_przedramie_klapa'],
 }
 SILNIK2_KOLO = np.array([0.0, J2[1], J2[2] - 0.108 * 1000 * S])   # koło 20 z. silnika barku, pod osią J2
-SILNIK3_OS = np.array([22.4, -31.8, 212.9])     # silnik osi 3 (środek otworu Ø25,31 w 3_ramie_glowne)
-POSREDNI = np.array([10.0, -77.8, 292.6])       # oś koła pośredniego 54/27
-SILNIK5_OS = np.array([-73.7, -80.0, 388.9])    # silnik osi 5 (otwór Ø22,4 w 4_przedramie_silnik)
+SILNIK3_OS = np.array([22.4, -29.264, 208.518])    # silnik osi 3 (środek otworu Ø25,31 w 3_ramie_glowne)
+POSREDNI = np.array([10.0, -75.248, 288.166])      # oś koła pośredniego 54/27
+SILNIK5_OS = np.array([-73.7, -83.509, 389.723])   # silnik osi 5 (otwór Ø22,4 w 4_przedramie_silnik)
 R108, R54, R27, R20, R16 = (z * 2.0 / (2 * math.pi) for z in (108, 54, 27, 20, 16))   # mm, średnice podziałowe
 LOZ_J2 = (np.array([-30.7, J2[1], J2[2]]), np.array([30.7, J2[1], J2[2]]))   # łożyska 607 w 2_zebatka_108
 # Do własnego MES bęben bez zębów (108 zębów z zaokrągleniami dawało siatkę ponad pamięć): pierścień od tuż pod dnem
@@ -332,9 +332,9 @@ def main():
                 ('lokiec', 'połowa obciążenia z łokcia (części łokcia, przedramię, dłoń, ładunek, pasek na osi 3): '
                            '2 otwory Ø4,73', cyl(4.73, [[29.3, -126.9, 346.9], [29.3, -100.3, 362.3]], 1.5),
                  'polowa_E', None),
-                ('posredni', 'połowa siły od pasków na kole pośrednim: otwór Ø3,38', cyl(3.38, [25.3, -77.8, 292.6]),
+                ('posredni', 'połowa siły od pasków na kole pośrednim: otwór Ø3,38', cyl(3.38, [25.3, *POSREDNI[1:]]),
                  'posredni', None),
-                ('silnik3', 'silnik osi 3 (ciężar + pasek stopnia 1): 4 otwory Ø3,4', cyl(3.40, [22.4, -31.8, 212.9], 25),
+                ('silnik3', 'silnik osi 3 (ciężar + pasek stopnia 1): 4 otwory Ø3,4', cyl(3.40, SILNIK3_OS, 25),
                  'silnik3', None),
             ]),
         '3_ramie_klapa': dict(
@@ -344,7 +344,7 @@ def main():
             loads=[
                 ('lokiec', 'połowa obciążenia z łokcia: 2 otwory Ø4,73',
                  cyl(4.73, [[-29.1, -126.9, 346.9], [-29.1, -100.3, 362.3]], 1.5), 'polowa_E', None),
-                ('posredni', 'połowa siły od pasków na kole pośrednim: czop Ø6,8', cyl(6.80, [-7.9, -77.8, 292.6]),
+                ('posredni', 'połowa siły od pasków na kole pośrednim: czop Ø6,8', cyl(6.80, [-7.9, *POSREDNI[1:]]),
                  'posredni', None),
             ]),
         '2_stojak_lewy': dict(

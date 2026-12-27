@@ -385,8 +385,11 @@ def zbuduj():
 
     # --- koło pośrednie osi 3 między oporami w 3_ramie_glowne (tulejka) i 3_ramie_klapa (czop) ---
     glowne, klapa = druk['3_ramie_glowne'], druk['3_ramie_klapa']
+    j2, j3 = fp.os_kola('2_zebatka_108'), fp.os_kola('3_zebatka_54')    # koło leży na prostej J3-J2 (fp.zadanie7)
+    k = fp.ROZSTAW_OS3_ST2 / math.dist((j3.Y(), j3.Z()), (j2.Y(), j2.Z()))
+    os_pos = (j3.Y() + k * (j2.Y() - j3.Y()), j3.Z() + k * (j2.Z() - j3.Z()))
     oto = [w for w in walce(glowne.w_zlozeniu, 3.38) if abs(abs(w[1][0]) - 1) < 1e-4
-           and math.dist(w[0][1:], (-77.8, 292.6)) < 0.5]
+           and math.dist(w[0][1:], os_pos) < 0.05]
     if len(oto) != 1:
         raise RuntimeError('3_ramie_glowne: nie znaleziono otworu Ø3,38 osi koła pośredniego')
     p_pos, d_pos = oto[0][0], (1.0, 0.0, 0.0)
