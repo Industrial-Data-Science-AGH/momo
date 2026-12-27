@@ -1,12 +1,13 @@
 # Ramię 27/32: podsumowanie stanu
 
-Stan na 23.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md](RAMIE.md).
+Stan na 26.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md](RAMIE.md).
 
 ## 1. W skrócie
 
 - **Nie drukować jeszcze całego ramienia.** Najpierw [próbki](RAMIE.md#3-próbki).
 - **Ramię da się złożyć, ale po poprawkach.** 23.12 sprawdziliśmy części, montaż, kolizje, obliczenia i zakupy ([otwarte sprawy](RAMIE.md#8-otwarte-sprawy-i-pomiary)).
-- **Nie zamawiać silnika barku ani łokcia.** Bark czeka na odpowiedź producenta o wytrzymałość wału. Łokieć [nie ma zapasu przy 100 g](RAMIE.md#momenty-napędów).
+- **Silnik barku i koło 20 zębów można zamawiać.** Producent potwierdził 26.12, że wał wytrzyma 300 N, a potrzeba najwyżej ok. 160 N ([szczegóły](RAMIE.md#6-zakupy-wymagania-i-ilości)).
+- **Nie zamawiać silnika łokcia.** [Nie ma zapasu przy 100 g](RAMIE.md#momenty-napędów).
 - **Podstawy nie ma czym przykręcić do bazy.** Mocowanie trzeba zaprojektować przed drukiem podstawy.
 - **Baza jest wystarczająco ciężka.** Waży 4,15–4,65 kg, a [potrzeba ok. 3,05 kg](RAMIE.md#przewracanie-bazy). Bokiem nie hamować mocniej niż 1 m/s².
 - **Uchwyt silnika barku i płyta AB są przyjęte** i stoją w obu złożeniach. Kolizji w złożeniu nie ma. W ruchu trzeba pilnować [bezpiecznych zakresów osi](RAMIE.md#8-otwarte-sprawy-i-pomiary).
@@ -55,8 +56,8 @@ Co KJ ma sprawdzić w Inventorze:
 
 ## 4. Czekamy i do decyzji
 
-- [ ] **Silnik barku** `17HS19-1684S-MG5`: 22.12 wysłaliśmy pytanie do StepperOnline, czekamy na odpowiedź.
-      O co pytamy i jaki jest plan B: [RAMIE.md, rozdział 6](RAMIE.md#6-zakupy-wymagania-i-ilości).
+- [x] **Silnik barku** `17HS19-1684S-MG5`: StepperOnline odpowiedział 26.12, wał i wymiary pasują, plan B niepotrzebny.
+      Montować złączem do góry albo w bok: [RAMIE.md, rozdział 6](RAMIE.md#6-zakupy-wymagania-i-ilości).
 - [ ] **Łokieć (D22):** mocniejszy silnik czy ok. 50 g ładunku zamiast 100 g? [Decyzje](RAMIE.md#7-decyzje).
 - [ ] **Mocowanie ramienia do bazy:** jak i kto je projektuje.
 - [ ] **Zgoda autora oryginału** na użycie i publikację plików. Jego repo nie ma licencji, a nasze części, także nowa płyta, to przeróbki jego plików.
@@ -91,12 +92,12 @@ Najpierw sprawdzić, czy czegoś nie ma już w kole. Wymagania: RAMIE.md, rozdzi
 - [ ] filament PLA, 3 kg
 - [ ] do próbek: małe paczki wkładek M3, M2,5 i M2, po kilka śrub M2, M2,5, M3 i M4, nakrętki M4
 - [ ] sterownik TMC2209 z UART i radiatorem, na razie 1 szt.
+- [ ] silnik barku `17HS19-1684S-MG5`, 1 szt., i koło GT2 20 zębów do niego: otwór 8, długość 16 mm, 1 szt.
 - [ ] silniki NEMA 14: 2 szt. o długości 34 mm (osie 1 i 4) i 1 szt. 26 mm (oś 5)
 - [ ] serwo MG92B, 1 szt. do zmierzenia
 
 **Wstrzymać**
 
-- silnik barku i koło 20 zębów do niego (długość 16 mm, najpierw zmierzyć wał)
 - silnik łokcia (oś 3), do decyzji D22
 - paski zamknięte: równe albo trochę dłuższe, [nigdy krótsze](RAMIE.md#6-zakupy-wymagania-i-ilości); 338 i 342 mm może być trudno kupić
 - komplet wkładek (po próbce 8), rolki napinaczy, reszta serw i krańcówki
