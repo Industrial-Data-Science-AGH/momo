@@ -16,7 +16,6 @@ import tempfile
 import zipfile
 
 import numpy as np
-import trimesh
 from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.BRepTools import BRepTools
@@ -24,6 +23,7 @@ from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Shape
+import trimesh
 
 SRC, PKG = sys.argv[1], sys.argv[2]
 ASM = 'pogladowe_zlozenie.FCStd'

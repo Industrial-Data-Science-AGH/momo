@@ -6,6 +6,9 @@ find_package(ament_cmake REQUIRED)
 install(DIRECTORY config launch rviz DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)
+  ament_lint_auto_find_test_dependencies()
+
   find_package(ament_cmake_pytest REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
   ament_add_pytest_test(test_config test/test_config.py)

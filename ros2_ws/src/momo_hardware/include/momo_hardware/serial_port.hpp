@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 // Non-blocking serial port. Never waits, so it can be used in the control loop.
 
 #ifndef MOMO_HARDWARE__SERIAL_PORT_HPP_

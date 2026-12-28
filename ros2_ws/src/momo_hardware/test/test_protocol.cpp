@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 // The plugin side of the protocol: encodes commands (to_mcu), decodes state (to_pc).
 
 #include <gtest/gtest.h>

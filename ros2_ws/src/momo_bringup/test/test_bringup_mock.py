@@ -99,7 +99,7 @@ class TestMock(unittest.TestCase):
                 rclpy.spin_once(self.node, timeout_sec=0.002)
 
     def measure(self, **command):
-        """Drive at steady speed, return the mean body velocity from odometry poses and the last twist."""
+        """Drive at steady speed, return the mean velocity from odometry and the last twist."""
         self.wait(lambda: self.odom and self.joints and self.cmd.get_subscription_count(),
                   40, 'no /odom, /joint_states or /cmd_vel subscriber')
         self.drive(0.7, **command)  # let the acceleration limiter finish
@@ -151,7 +151,8 @@ class TestMock(unittest.TestCase):
     def test_tf_odom_to_tcp(self):
         """TF is connected from odometry to the tool."""
         self.wait(lambda: self.tf.can_transform('odom', 'base_footprint', Time())
-                  and self.tf.can_transform('odom', 'arm_tcp', Time()), 40, 'no TF odom -> arm_tcp')
+                  and self.tf.can_transform('odom', 'arm_tcp', Time()),
+                  40, 'no TF odom -> arm_tcp')
         self.wait(lambda: self.odom, 5, 'no /odom')
         self.assertEqual(self.odom.header.frame_id, 'odom')
         self.assertEqual(self.odom.child_frame_id, 'base_footprint')

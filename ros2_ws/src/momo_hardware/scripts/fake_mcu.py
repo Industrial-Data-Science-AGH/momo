@@ -117,7 +117,7 @@ class FakeMcu:
 
     @property
     def flags(self):
-        """Flags as in the S frame."""
+        """Return the flags as in the S frame."""
         return (ENABLED * self.enabled | ESTOP * self.estop
                 | TIMEOUT * self.timed_out | RESET * self.reset)
 

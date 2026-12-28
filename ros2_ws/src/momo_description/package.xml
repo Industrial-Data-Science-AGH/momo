@@ -12,7 +12,9 @@
   <exec_depend>robotic_arm_scaled</exec_depend>
   <exec_depend>xacro</exec_depend>
 
+  <test_depend>ament_cmake_flake8</test_depend>
   <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
   <!-- xacro and the arm package are read by the tests, not only at runtime. -->
   <test_depend>robotic_arm_scaled</test_depend>
   <test_depend>xacro</test_depend>

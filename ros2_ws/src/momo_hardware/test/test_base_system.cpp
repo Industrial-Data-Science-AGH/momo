@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 // The plugin against a scripted MCU on a pty: start-up, directions and every fault it must survive.
 
 #include <fcntl.h>
