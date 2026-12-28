@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
-- **Deciders:** Marcel D. and Partyk (23.12.2026)
+- **Deciders:** Patryk, Marcel D. (2026-12-23)
 
 ## Context
 
