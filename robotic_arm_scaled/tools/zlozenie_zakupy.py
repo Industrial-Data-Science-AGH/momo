@@ -382,16 +382,24 @@ def zbuduj():
         if len(g) != len(nazwy):
             raise RuntimeError(f'{name}: {len(g)} gniazd 607 zamiast {len(nazwy)}')
         loz += [(n,) + x for n, x in zip(nazwy, g)]
+    # oś 1: gniazdo jest głębsze od łożyska z oporem (fp.GNIAZDO_607_GLEBIEJ), więc łożysko leży na oporze czopu,
+    # a nie na dnie gniazda
+    n1, p1, d1, s1, wyj1 = loz[0]
+    s_op1 = czolo_oporu(druk['1_podstawa_duza'], p1, d1, s1 + wyj1 * LOZ[2])
+    luz_dna = wyj1 * (s_op1 - s1) - LOZ[2]
+    if not 0 < luz_dna < 1.0:
+        raise RuntimeError(f'oś 1: między łożyskiem na oporze czopu a dnem gniazda {luz_dna:.2f} mm')
+    loz[0] = (n1, p1, d1, s_op1 - wyj1 * LOZ[2], wyj1)
 
     # --- koło pośrednie osi 3 między oporami w 3_ramie_glowne (tulejka) i 3_ramie_klapa (czop) ---
     glowne, klapa = druk['3_ramie_glowne'], druk['3_ramie_klapa']
     j2, j3 = fp.os_kola('2_zebatka_108'), fp.os_kola('3_zebatka_54')    # koło leży na prostej J3-J2 (fp.zadanie7)
     k = fp.ROZSTAW_OS3_ST2 / math.dist((j3.Y(), j3.Z()), (j2.Y(), j2.Z()))
     os_pos = (j3.Y() + k * (j2.Y() - j3.Y()), j3.Z() + k * (j2.Z() - j3.Z()))
-    oto = [w for w in walce(glowne.w_zlozeniu, 3.38) if abs(abs(w[1][0]) - 1) < 1e-4
+    oto = [w for w in walce(glowne.w_zlozeniu, fp.WKLADKA_M25_OTWOR) if abs(abs(w[1][0]) - 1) < 1e-4
            and math.dist(w[0][1:], os_pos) < 0.05]
     if len(oto) != 1:
-        raise RuntimeError('3_ramie_glowne: nie znaleziono otworu Ø3,38 osi koła pośredniego')
+        raise RuntimeError('3_ramie_glowne: nie znaleziono otworu wkładki M2,5 na osi koła pośredniego')
     p_pos, d_pos = oto[0][0], (1.0, 0.0, 0.0)
     s_g = czolo_oporu(glowne, p_pos, d_pos, -1e3)   # czoło występu od strony koła (mniejsze x)
     s_k = czolo_oporu(klapa, p_pos, d_pos, 1e3)     # czoło czopu klapy od strony koła (większe x)
@@ -446,7 +454,7 @@ def zbuduj():
         dz = tuple(wyj * q for q in d)
         zakupy.append(Skladnik(f'ZAKUP_lozysko_607_{n}', 'lozysko', bryla_lozyska(),
                                umiesc(pkt(p, d, s_dna), dz, prostopadly(dz)),
-                               '607ZZ 7 × 19 × 6, od dna gniazda'))
+                               '607ZZ 7 × 19 × 6, ' + ('na oporze czopu 1_podstawa_duza' if n == 'os1' else 'od dna gniazda')))
 
     # --- silniki NEMA 14 i koła 16 zębów ---
     pasma = {n: fp.pasmo_zebow(n) for n in fp.KOLA_GT2}

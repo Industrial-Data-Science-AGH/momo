@@ -231,6 +231,59 @@ RDZEN_OS3 = {'3_ramie_glowne': (25.5, (-1.0, 40.0), 43.03, 186.0),     # silnik,
              '3_ramie_klapa': (25.5, (-40.0, 1.0), 100.0, 186.0)}      # czop koła pośredniego
 RDZEN_OS5 = {'4_przedramie_silnik': (30.0, (-30.0, 0.0), 43.03, 125.0)}   # silnik i szczeliny napinacza
 
+# Zadanie 8. Otwory pod kupowane wkładki, głębsze gniazda łbów, grubsze ścianki (decyzje Kacpra z 28.12.2026).
+WKLADKA_M25_OTWOR = 4.0     # mm, otwór pod wkładkę M2,5 (Ø zewn. 4,6, długość 4,0)
+WKLADKA_M25_SCIANKA = 1.6   # mm, ścianka wokół tego otworu (wyjątek: 5_zebatka_54, ZEBATKA54_SCIANKA)
+# wyjątki: część -> (liczba otworów, przyjęta najmniejsza ścianka, co blokuje). Inna cienka ścianka zatrzymuje skrypt.
+WKLADKA_M25_WYJATKI = {'4_przejscie_lokiec': (1, 1.37, 'czoło pod 4_przejscie_nakladka')}
+# część -> (Ø otworu w oryginale, liczba otworów nieprzelotowych). Przelotów o tej samej średnicy skrypt nie rusza.
+WKLADKI_M25 = {'4_na_wal_silnika': (4.0, 4), '4_przejscie_lokiec': (4.0, 4), '2_stojak_prawy_silnik': (4.4, 1),
+               '3_lokiec_silnik': (4.0, 1), '3_ramie_glowne': (4.0, 1), '4_przedramie_silnik': (4.0, 1),
+               '4_przedramie_klapa': (4.0, 1)}
+# 5_zebatka_54: 4 otwory wkładek w uszach zbliżone wzdłuż osi koła, uszy pogrubione tylko do środka. Na zewnątrz nie ma
+# miejsca: łuk 4_przedramie_silnik i 4_przedramie_klapa jest 0,59 obok koła. Pogrubienie do środka mija łuk
+# 4_przedramie_silnik między uszami (promień 21,09) i kończy się na promieniu ZEBATKA54_LUK_R.
+ZEBATKA54_ROZSTAW = 12.56   # mm, rozstaw otworów wzdłuż osi koła (był 13,92); ten sam ma mieć 6_trzymacz_serwa
+ZEBATKA54_SCIANKA = 1.0     # mm, ścianka otworu z obu stron (wzdłuż osi koła)
+ZEBATKA54_LUK_R = 21.6      # mm, od osi J5: bliżej osi uszy nie są pogrubione
+PAS_OS5_POL = 2.95          # mm, pół szerokości środkowego pasa 4_przedramie_silnik tam, gdzie przy j5 od ok. 57 do 88 stopni
+                            # wchodzą między ucha (było 4,22; wewnętrzna strona ucha jest teraz na 3,28)
+PAS_OS5_R = 21.3            # mm, od osi J5: bliżej pas zostaje cały (grubsze ucha zaczynają się na ZEBATKA54_LUK_R)
+ZEBATKA54_PASEK_MIN = 6.3   # mm, szczelina między uszami: ma przejść płaski pasek 6 mm
+# Wkładki M3: otwory są Ø4,72 i Ø4,56. Gdy próbka 8 pokaże, że trzeba ciaśniej, wpisać 4.4 (None = bez zmian).
+WKLADKA_M3_OTWOR = None
+WKLADKI_M3_ORYG = (5.6, 5.4)    # Ø otworów w oryginale
+WKLADKI_M3 = {'1_podstawa_duza': 5, '1_podstawa_silnik_dol': 6, '1_zebatka_108': 4, '2_laczenie_stojakow': 3,
+              '2_zebatka_108': 4, '3_ramie_glowne': 2, '3_ramie_klapa': 2, '3_zebatka_54': 4, '4_przejscie_lokiec': 2}
+# Wkładki M2 (otwór WKLADKA_M2_OTWOR zostaje): nadlewy współosiowe z otworem
+WKLADKA_M2_SCIANKA = 1.3    # mm
+LACZNIK_KOLNIERZ_Z = 30.97 + 0.30   # mm, w 3_lokiec_lacznik: wierzch kołnierza 3_zebatka_54 (zmierzony w złożeniu) + luz.
+                            # Niżej nadlew nie wystaje do środka, więc na ostatnich 0,9 mm otworu ścianka zostaje 0,51
+PRZEDRAMIE_M2_GORA = 91.00   # mm, wierzch górnych nadlewów 4_przedramie_silnik (z w układzie pliku): wyżej bok ucha
+                            # 5_zebatka_54 przy j5 = -88 miałby mniej niż 0,3 luzu
+PRZEDRAMIE_M2_SCIANKA_KULKI = 0.50  # mm, przyjęta ścianka od 2 dolnych otworów do kieszeni kulek bieżni (nie ma miejsca)
+LACZNIK_M2_SCIANKA_DNO = 0.50       # mm, przyjęta ścianka w 3_lokiec_lacznik poniżej LACZNIK_KOLNIERZ_Z
+PRZEDRAMIE_M2_SCIANKA_GORA = 1.13   # mm, tyle najmniej zostaje przez to nad otworem (w górę), dalej WKLADKA_M2_SCIANKA
+GNIAZDO_M2_SCIANKA = 1.2    # mm, wokół gniazd łbów M2x16 (było 0,01 w 3_lokiec_silnik i 0,45 w 3_ramie_glowne)
+PRZEKROJE_CO = 0.2          # mm, co tyle wzdłuż osi otworu skrypt mierzy ściankę
+ZAPAS_SCIANKI = 0.02        # mm, o tyle nadlewy są grubsze od wymaganej ścianki
+# Gniazda łbów: o ile głębsze (mm)
+LEB_M25 = 4.5               # łeb M2,5 (ISO 4762), wysokość 2,5
+GNIAZDA_OS4_GLEB = 2.0      # 4 śruby 4_przedramie_silnik -> 4_na_wal_silnika: M2,5x12 zamiast x14
+GNIAZDA_OS4_POD_LBEM = 2.0  # tyle materiału ma zostać pod łbem
+GNIAZDO_TULEJKI_ORYG, GNIAZDO_TULEJKI_GLEBIEJ = 5.8, 0.2    # tulejka_lozyska_607: łeb 2,5 dotykał zębatki
+GNIAZDA_M2X16_GLEBIEJ = 1.3   # M2x16 wchodziła we wkładkę tylko 1,5-1,7
+GNIAZDA_M2X16 = {'3_ramie_glowne': 4, '3_lokiec_silnik': 2}
+GNIAZDO_607_GLEBIEJ = {'1_zebatka_108': 0.6}    # ponad GNIAZDO_607_GLEB: pokrywa osi 1 domykała się z oporem ok. 0,2
+# 4_przedramie_silnik: ostry narożnik występu łożyska J5 i jego żeberek ze ścianką (maksimum naprężeń w MES)
+# Zaokrąglone są: nasada występu i żeberek oraz karb, w którym górne żeberko wbiega pod kopułę (krawędź ścianka/kopuła).
+NAROZNIK_J5_R = 2.0         # mm (R1: zapas 3,1, malejący z siatką)
+NAROZNIK_J5_WYGASZENIE = 0.2    # mm, do tylu maleje promień wzdłuż krawędzi ścianka/kopuła, od żeberka do boku części
+# Zaokrąglenie rogów dna szczelin na ucha 5_zebatka_54 w 4_przedramie_silnik: (przy ściance x = 9,87, przy środkowym
+# pasie x = +-2,95), mm. None = bez zmian. Wariant do decyzji: (1.2, 0.65) to największe promienie, przy których ucho
+# ma jeszcze luz 0,30 (najciaśniej przy j5 = -88).
+SZCZELINY_OS5_R = None
+
 # ---------------------------------------------------------------------------
 # UCHWYT BARKU W ZŁOŻENIACH (nie zmienia części w cad/step ani cad/stl; używa tego też zlozenie_zakupy.py)
 # ---------------------------------------------------------------------------
@@ -1700,7 +1753,521 @@ def zadanie7(parts):
     return notes
 
 
-ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6, zadanie7]
+# ---------------------------------------------------------------------------
+# Zadanie 8: otwory pod wkładki, gniazda łbów, ścianki
+# ---------------------------------------------------------------------------
+def scal(shape):
+    """Scalenie ścian bez psucia kieszeni bieżni (patrz clean_bez_kul)."""
+    kule = any(BRepAdaptor_Surface(f).GetType() == GeomAbs_Sphere for f in faces(shape))
+    return clean_bez_kul(shape) if kule else clean(shape)
+
+
+def otwory_z_dnem(shape, d, przeloty=False):
+    """Otwory Ø d z dnem (także dno z mniejszym otworem w środku, np. gniazdo łba): lista (punkt osi, kierunek od
+    wejścia do dna, s wejścia, s dna). Wycinków walca (szczeliny napinaczy) nie zwraca, przeloty tylko na żądanie."""
+    grupy = []
+    for f in faces(shape):
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() != GeomAbs_Cylinder or abs(2 * a.Cylinder().Radius() - d) > 0.02 or not is_hole(f):
+            continue
+        ax = a.Cylinder().Axis()
+        s = [gp_Vec(ax.Location(), v).Dot(gp_Vec(ax.Direction())) for v in vertices(f)]
+        for g in grupy:
+            p, k = g[0], gp_Vec(g[1])
+            w = gp_Vec(p, ax.Location())
+            if abs(k.Dot(gp_Vec(ax.Direction()))) > 0.99999 and w.Crossed(k).Magnitude() < 0.01:
+                zn = 1.0 if k.Dot(gp_Vec(ax.Direction())) > 0 else -1.0
+                g[2] += [w.Dot(k) + zn * q for q in s]
+                break
+        else:
+            grupy.append([ax.Location(), ax.Direction(), s])
+    out = []
+    for p, k, s in grupy:
+        s0, s1, r = min(s), max(s), d / 2
+        u = k.Crossed(gp_Dir(1, 0, 0) if abs(k.X()) < 0.9 else gp_Dir(0, 1, 0))
+        v = k.Crossed(u)
+        kier = [gp_Dir(gp_Vec(u) * math.cos(t) + gp_Vec(v) * math.sin(t)) for t in (i * math.pi / 6 for i in range(12))]
+
+        def pelne(s_, r_):
+            return sum(inside(shape, along(p, k, s_, q, r_)) for q in kier)
+        if max(pelne(s0 + x * (s1 - s0), r + 0.005) for x in (0.6, 0.9, 0.4, 0.1)) < 12:
+            continue                                   # nie cały walec dookoła
+        dno0, dno1 = pelne(s0 - 0.05, r - 0.15) >= 11, pelne(s1 + 0.05, r - 0.15) >= 11
+        if dno0 != dno1:
+            out.append((p, k, s0, s1) if dno1 else (p, k.Reversed(), -s1, -s0))
+        elif przeloty and not dno0:
+            out.append((p, k, s0, s1))
+    return out
+
+
+def walec_osi(p, dirn, s0, s1, r):
+    return axis_ring(p, dirn, s0, s1, 0, r)
+
+
+def nadlew(p, dirn, s0, s1, r0, r1=None, stozek=True):
+    """Walec R r0 wzdłuż osi otworu od s0 do s1, za nim stożek 45° schodzący do r1 (nawis na wydruku, brak ostrego progu)."""
+    w = walec_osi(p, dirn, s0, s1, r0)
+    r1 = r0 / 4 if r1 is None else r1
+    if not stozek:
+        return w
+    return fuse(w, BRepPrimAPI_MakeCone(gp_Ax2(along(p, dirn, s1), dirn), r0, r1, r0 - r1).Shape())
+
+
+def pudelko(x0, x1, y0, y1, z0, z1):
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), gp_Pnt(x1, y1, z1)).Shape()
+
+
+def dodaj(shape, name, tools):
+    """Dokłada bryły i sprawdza, że objętość urosła tyle, ile wystawało poza część (tools nie mogą na siebie zachodzić)."""
+    v0 = volume(shape)
+    ma_dojsc = sum(volume(t) - volume(wspolna(shape, t)) for t in tools)
+    shape = one_solid(fuse_many(shape, tools))
+    if abs(volume(shape) - v0 - ma_dojsc) > 0.05 + 5e-4 * ma_dojsc:      # człon względny: dokładność całkowania
+        raise RuntimeError(f'{name}: doszło {volume(shape) - v0:.2f} mm3 zamiast {ma_dojsc:.2f}')
+    return shape
+
+
+def wytnij(shape, name, tools):
+    """Odejmuje bryły i sprawdza ubytek objętości oraz to, że po cięciu nic w tych miejscach nie zostało."""
+    v0 = volume(shape)
+    ubytek = sum(volume(wspolna(shape, t)) for t in tools)
+    shape = one_solid(cut(shape, tools))
+    zostalo = max(volume(wspolna(shape, t)) for t in tools)
+    if ubytek < 0.05 or abs(v0 - ubytek - volume(shape)) > 0.05 or zostalo > 1e-3:
+        raise RuntimeError(f'{name}: ubyło {v0 - volume(shape):.2f} mm3 zamiast {ubytek:.2f}, zostało {zostalo:.3f}')
+    return shape
+
+
+def najcienszej(shape, otwory, r):
+    """Najmniejsza ścianka wokół otworów o promieniu r: przekroje co PRZEKROJE_CO, od wejścia do dna. Mierzy na wycinku
+    wokół otworu, więc wynik jest ograniczony do 6 mm."""
+    wynik = 99.0
+    for p, k, s0, s1 in otwory:
+        wycinek = wspolna(shape, walec_osi(p, k, s0, s1, r + 6.0))
+        n = max(2, math.ceil((s1 - s0) / PRZEKROJE_CO))
+        wynik = min([wynik] + [scianka_wokol_otworu(wycinek, p, k, s0 + (s1 - s0) * (i + 0.5) / n, r) for i in range(n)])
+    return wynik
+
+
+def wymagaj(name, opis, sciana, minimum):
+    """Zatrzymuje skrypt, gdy ścianka jest cieńsza od wymaganej (albo od przyjętego, nazwanego wyjątku)."""
+    if sciana < minimum - 0.005:
+        raise RuntimeError(f'{name}: {opis}: ścianka {sciana:.2f}, wymagane {minimum:.2f}')
+
+
+def policz(name, otwory, ile, opis):
+    if len(otwory) != ile:
+        raise RuntimeError(f'{name}: {opis}: {len(otwory)} otworów zamiast {ile}')
+    return otwory
+
+
+def wkladki_m25(shape, name, d_orig, ile):
+    """Otwory pod wkładki M2,5 Ø d_orig·27/32 -> WKLADKA_M25_OTWOR. 4_przejscie_lokiec dostaje nadlewy: ścianka
+    WKLADKA_M25_SCIANKA. Nadlew nie wychodzi na czoło pod 4_przejscie_nakladka, więc tam ścianka zależy od tego czoła."""
+    d_old, d = d_orig * base.SCALE, WKLADKA_M25_OTWOR
+    otw = policz(name, otwory_z_dnem(shape, d_old), ile, f'wkładki M2,5 fi{d_old:.2f}')
+    przed = najcienszej(shape, otw, d_old / 2)
+    if name == '4_przejscie_lokiec':
+        r = d / 2 + WKLADKA_M25_SCIANKA + ZAPAS_SCIANKI
+        gora = max(v.Z() for v in vertices(shape))          # czoło pod 4_przejscie_nakladka
+        for p, k, s0, s1 in otw:
+            shape = dodaj(shape, name, [cut(nadlew(p, k, s0, s1 + 0.5, r), [pudelko(-99, 99, -99, 99, gora, 99)])])
+    shape = scal(wytnij(shape, name, [walec_osi(p, k, s0 - 0.3, s1, d / 2) for p, k, s0, s1 in otw]))
+    scianki = sorted(najcienszej(shape, [o], d / 2) for o in otw)
+    ile_wyj, przyjeta, blokuje = WKLADKA_M25_WYJATKI.get(name, (0, 0.0, ''))
+    for i, sc in enumerate(scianki):
+        wymagaj(name, 'wkładka M2,5', sc, przyjeta if i < ile_wyj else WKLADKA_M25_SCIANKA)
+    po = scianki[0]
+    if ile_wyj:
+        po_opis = f', wyjątek ({blokuje}, x{ile_wyj}), pozostałe {scianki[ile_wyj]:.2f}'
+    else:
+        po_opis = ''
+    return shape, f'wkładki M2,5: fi{d_old:.2f} -> {d:.2f} (x{ile}), ścianka {przed:.2f} -> {po:.2f}{po_opis}'
+
+
+def uszy_zebatki54(shape, name):
+    """4 otwory wkładek M2,5 w uszach: Ø4, rozstaw wzdłuż osi koła (Z) ZEBATKA54_ROZSTAW, uszy grubsze do środka."""
+    d_old, d = 4.0 * base.SCALE, WKLADKA_M25_OTWOR
+    otw = policz(name, otwory_z_dnem(shape, d_old), 4, 'wkładki M2,5 w uszach')
+    xs = [along(p, k, s0) for p, k, s0, _ in otw]           # środki otworów na czole pod 6_trzymacz_serwa
+    zs = sorted({round(q.Z(), 3) for q in xs})
+    if len(zs) != 2 or any(abs(k.Y() + 1) > 1e-6 for _, k, _, _ in otw):
+        raise RuntimeError(f'{name}: otwory w uszach nie leżą w 2 rzędach: {zs}')
+    srodek, rozstaw = sum(zs) / 2, zs[1] - zs[0]
+    v = vertices(shape)
+    gora, x_ucha, z0, z1 = max(q.Y() for q in v), 21.0 * base.SCALE, min(q.Z() for q in v), max(q.Z() for q in v)
+    r, sc = d / 2, ZEBATKA54_SCIANKA
+    # stare otwory zasypać, uszy pogrubić do środka: od zewnętrznej krawędzi ucha do ścianki otworu, z fazą 45° od
+    # strony środka ucha (prowadzi pasek), bliżej osi niż ZEBATKA54_LUK_R nic
+    shape = dodaj(shape, name, [walec_osi(p, k, s0, s1 + 0.01, d_old / 2 + 0.01) for p, k, s0, s1 in otw])
+    luk = walec_osi(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1), z0 - 1, z1 + 1, ZEBATKA54_LUK_R)
+
+    def wewnetrzne(bryla):      # płaszczyzny uszu od strony paska, z naroży na zewnętrznej krawędzi ucha
+        return sorted({round(q.Z(), 6) for q in vertices(bryla) if z0 + 1 < q.Z() < z1 - 1
+                       and abs(q.Y() - gora) < 1e-3 and abs(abs(q.X()) - x_ucha) < 1e-3})
+    wewn = wewnetrzne(shape)
+    if len(wewn) != 2:
+        raise RuntimeError(f'{name}: wewnętrzne płaszczyzny uszu: {wewn}')
+    klocki = []
+    for sx in (-1, 1):
+        for znak, plask in ((1, wewn[0]), (-1, wewn[1])):
+            otw_z = srodek - znak * ZEBATKA54_ROZSTAW / 2
+            gr = znak * (otw_z + znak * (r + sc) - plask)   # o tyle ucho rośnie do środka
+            xo = min(abs(q.X()) for q in xs)
+            a = [(x_ucha, plask - znak * 0.1), (xo - r - sc - gr - 0.1, plask - znak * 0.1), (xo - r - sc, plask + znak * gr),
+                 (x_ucha, plask + znak * gr)]
+            w = BRepBuilderAPI_MakeWire()
+            for i in range(4):
+                (xa, za), (xb, zb) = a[i], a[(i + 1) % 4]
+                w.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(sx * xa, gora, za), gp_Pnt(sx * xb, gora, zb)).Edge())
+            klocek = BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(w.Wire()).Face(), gp_Vec(0, -(gora - 10.0), 0)).Shape()
+            klocki.append(cut(klocek, [luk]))
+    shape = dodaj(shape, name, klocki)
+    nowe = [(gp_Pnt(q.X(), gora, srodek + math.copysign(ZEBATKA54_ROZSTAW / 2, q.Z() - srodek)), gp_Dir(0, -1, 0), 0.0,
+             s1 - s0) for q, (_, _, s0, s1) in zip(xs, otw)]
+    shape = scal(wytnij(shape, name, [walec_osi(p, k, -0.3, s1, r) for p, k, _, s1 in nowe]))
+    sciana = najcienszej(shape, nowe, r)
+    plaskie = wewnetrzne(shape)
+    szczelina = plaskie[1] - plaskie[0] if len(plaskie) == 2 else 0.0
+    if sciana < sc - 0.005 or szczelina < ZEBATKA54_PASEK_MIN or abs(max(q.Z() for q in vertices(shape)) - z1) > 1e-6:
+        raise RuntimeError(f'{name}: uszy: ścianka {sciana:.2f}, szczelina {szczelina:.2f}')
+    return shape, (f'uszy: wkładki M2,5 fi{d_old:.2f} -> {d:.2f}, rozstaw {rozstaw:.2f} -> {ZEBATKA54_ROZSTAW:.2f}, '
+                   f'ścianka {sciana:.2f}, szczelina na pasek {szczelina:.2f}')
+
+
+def scianki_m2_lacznik(shape, name):
+    """3_lokiec_lacznik: 2 otwory wkładek M2 w ściance 4,22 dostają nadlewy (ścianka WKLADKA_M2_SCIANKA)."""
+    r_o = WKLADKA_M2_OTWOR / 2
+    otw = policz(name, otwory_z_dnem(shape, WKLADKA_M2_OTWOR), 2, 'wkładki M2')
+    przed = najcienszej(shape, otw, r_o)
+    r = r_o + WKLADKA_M2_SCIANKA + ZAPAS_SCIANKI
+    # od środka nadlew kończy się nad kołnierzem 3_zebatka_54
+    wn = [a.Cylinder() for a in (BRepAdaptor_Surface(f) for f in faces(shape)) if a.GetType() == GeomAbs_Cylinder
+          and abs(2 * a.Cylinder().Radius() - 70.0 * base.SCALE) < 0.03]
+    if not wn:
+        raise RuntimeError(f'{name}: nie znaleziono wewnętrznej ściany fi{70.0 * base.SCALE:.2f}')
+    o, rw = wn[0].Axis().Location(), wn[0].Radius() + 0.05      # 0,05 w głąb ściany, żeby powierzchnie się nie pokrywały
+    srodek = [walec_osi(gp_Pnt(o.X(), o.Y(), 0), gp_Dir(0, 0, 1), 0, LACZNIK_KOLNIERZ_Z, rw),
+              pudelko(o.X() - rw, o.X() + rw, o.Y() - 20, o.Y(), 0, LACZNIK_KOLNIERZ_Z)]
+    shape = dodaj(shape, name, [cut(nadlew(p, k, s0, s1 + 0.3, r), srodek) for p, k, s0, s1 in otw])
+    shape = scal(wytnij(shape, name, [walec_osi(p, k, s0 - 0.3, s1, r_o) for p, k, s0, s1 in otw]))
+    gora = [(p, k, s0, s0 + along(p, k, s0).Z() - LACZNIK_KOLNIERZ_Z) for p, k, s0, _ in otw]
+    po, dol = najcienszej(shape, gora, r_o), najcienszej(shape, otw, r_o)
+    wymagaj(name, 'wkładka M2 nad kołnierzem 3_zebatka_54', po, WKLADKA_M2_SCIANKA)
+    wymagaj(name, 'wkładka M2 przy dnie', dol, LACZNIK_M2_SCIANKA_DNO)
+    return shape, (f'ścianka przy wkładkach M2 {przed:.2f} -> {po:.2f} na głębokości {gora[0][3] - gora[0][2]:.2f}, '
+                   f'niżej {dol:.2f}')
+
+
+def scianki_m2_przedramie(shape, name):
+    """4_przedramie_silnik: 4 otwory wkładek M2 (oś X) dostają nadlewy. Przy dolnych dwóch nadlew omija podłogę (tam są
+    kieszenie kulek), więc od strony kieszeni ścianka zostaje cienka: podaje ją opis."""
+    r_o = WKLADKA_M2_OTWOR / 2
+    otw = policz(name, otwory_z_dnem(shape, WKLADKA_M2_OTWOR), 4, 'wkładki M2')
+    przed = najcienszej(shape, otw, r_o)
+    r = r_o + WKLADKA_M2_SCIANKA + ZAPAS_SCIANKI
+    z_podlogi = min(v.Z() for v in vertices(shape)) + 5.0 * base.SCALE
+    for p, k, s0, s1 in otw:
+        n = nadlew(p, k, s0, s1 + 0.1, r)     # dłuższy wchodziłby w szczelinę na ucha 5_zebatka_54
+        if p.Z() < 0:
+            y = abs(p.Y())
+            a, b = sorted(math.copysign(q, p.Y()) for q in (0.0, y))
+            n = cut(n, [pudelko(-99, 99, a, b, -99, z_podlogi)])
+        else:
+            n = cut(n, [pudelko(-99, 99, -99, 99, PRZEDRAMIE_M2_GORA, 999)])
+        shape = dodaj(shape, name, [n])
+    shape = scal(wytnij(shape, name, [walec_osi(p, k, s0 - 0.3, s1, r_o) for p, k, s0, s1 in otw]))
+    gorne = najcienszej(shape, [o for o in otw if o[0].Z() > 0], r_o)
+    dolne = najcienszej(shape, [o for o in otw if o[0].Z() < 0], r_o)
+    wymagaj(name, 'górna wkładka M2, w górę (ucho 5_zebatka_54)', gorne, PRZEDRAMIE_M2_SCIANKA_GORA)
+    wymagaj(name, 'dolna wkładka M2, do kieszeni kulki', dolne, PRZEDRAMIE_M2_SCIANKA_KULKI)
+    # wyjątki dotyczą tylko tych dwóch miejsc: po zasłonięciu ich na próbę wszędzie indziej ma być pełna ścianka
+    for p, k, s0, s1 in otw:
+        x0, x1 = sorted((along(p, k, s0).X(), along(p, k, s1).X()))
+        if p.Z() > 0:
+            zaslona = pudelko(x0, x1, p.Y() - 1.6, p.Y() + 1.6, p.Z(), PRZEDRAMIE_M2_GORA + 2.0)
+        else:
+            y0, y1 = sorted((p.Y() - math.copysign(5.0, p.Y()), p.Y()))
+            zaslona = pudelko(x0, x1, y0, y1, z_podlogi - 5.0 * base.SCALE, p.Z())
+        probna = cut(fuse(shape, zaslona), [walec_osi(p, k, s0 - 0.3, s1, r_o)])
+        wymagaj(name, 'wkładka M2 poza nazwanym wyjątkiem', najcienszej(probna, [(p, k, s0, s1)], r_o), WKLADKA_M2_SCIANKA)
+    return shape, f'ścianka przy wkładkach M2 {przed:.2f} -> {gorne:.2f} (górne), do kieszeni kulek {dolne:.2f} (dolne)'
+
+
+def gniazda_m2x16(shape, name, ile):
+    """Gniazda łbów M2x16 głębsze o GNIAZDA_M2X16_GLEBIEJ, z nadlewami: ścianka GNIAZDO_M2_SCIANKA na całej głębokości."""
+    d, dl = LEB_M2 + 2 * LUZ_LBA, GNIAZDA_M2X16_GLEBIEJ
+    otw = policz(name, otwory_z_dnem(shape, d), ile, 'gniazda łbów M2x16')
+    przed = najcienszej(shape, otw, d / 2)
+    r1, narz = d / 2 + GNIAZDO_M2_SCIANKA + ZAPAS_SCIANKI, []
+    for p, k, s0, s1 in otw:
+        koniec = max(gp_Vec(p, v).Dot(gp_Vec(k)) for v in vertices(shape))
+        if name == '3_lokiec_silnik':     # do końca części: dalej idzie nadlew R r2 w 3_lokiec_lacznik
+            r2 = WKLADKA_M2_OTWOR / 2 + WKLADKA_M2_SCIANKA + ZAPAS_SCIANKI
+            n = fuse(nadlew(p, k, s0, s1 + dl + 0.5, r1, r2), walec_osi(p, k, s1 + dl + 0.5, koniec, r2))
+            wejscie = s0 - 0.3
+        else:                             # wycięte równo z wejściem: dalej podcięłoby wklęsły łuk części
+            n, wejscie = nadlew(p, k, s0, s1 + dl, r1), s0
+        shape = dodaj(shape, name, [n])
+        narz.append(fuse(walec_osi(p, k, wejscie, s1 + dl, d / 2),
+                         walec_osi(p, k, s1 + dl, koniec + 0.3, PRZELOT_M2 / 2)))
+    shape = scal(wytnij(shape, name, narz))
+    nowe = policz(name, otwory_z_dnem(shape, d), ile, 'gniazda łbów M2x16 po zmianie')
+    # dna porównane parami (ta sama oś): wejście może się zmienić, bo nadlew wyrównuje je na wklęsłym łuku
+    for p, k, s0, s1 in otw:
+        dna = [gp_Vec(p, along(q, w, b)).Dot(gp_Vec(k)) for q, w, a, b in nowe
+               if gp_Vec(p, along(q, w, b)).Crossed(gp_Vec(k)).Magnitude() < 0.01]
+        if len(dna) != 1 or abs(dna[0] - s1 - dl) > 0.01:
+            raise RuntimeError(f'{name}: dno gniazda M2 {dna} zamiast {s1 + dl:.2f}')
+    po = najcienszej(shape, nowe, d / 2)
+    wymagaj(name, 'gniazdo łba M2x16', po, GNIAZDO_M2_SCIANKA)
+    return shape, f'gniazda łbów M2x16 głębsze o {dl} (x{ile}), ścianka przy gnieździe {przed:.2f} -> {po:.2f}'
+
+
+def gniazda_osi4(shape, name):
+    """Gniazda łbów M2,5 na 4 przelotach Ø3,38 (oś Z) od środka części. Dwa leżą 0,67 od krawędzi podziału z klapą:
+    zamiast tak cienkiej ścianki gniazdo jest otwarte do tej krawędzi (klapa ją zamyka)."""
+    d, gl = LEB_M25 + 2 * LUZ_LBA, GNIAZDA_OS4_GLEB
+    osie = {}
+    for a, b in konce_otworow(shape, 4.0 * base.SCALE):
+        if math.hypot(a.X() - b.X(), a.Y() - b.Y()) < 1e-3:
+            osie[round(a.X(), 1), round(a.Y(), 1)] = (a.X(), a.Y(), min(a.Z(), b.Z()), max(a.Z(), b.Z()))
+    if len(osie) != 4:
+        raise RuntimeError(f'{name}: {len(osie)} przelotów M2,5 zamiast 4')
+    x_kraw, narz = min(v.X() for v in vertices(shape)), []
+    for x, y, z0, z1 in osie.values():
+        n = walec_osi(gp_Pnt(x, y, 0), gp_Dir(0, 0, 1), z1 - gl, z1 + 0.3, d / 2)
+        if x - d / 2 - x_kraw < SCIANKA_MIN:
+            n = fuse(n, pudelko(x_kraw - 0.3, x, y - d / 2, y + d / 2, z1 - gl, z1 + 0.3))
+        narz.append(n)
+        if z1 - gl - z0 < GNIAZDA_OS4_POD_LBEM:
+            raise RuntimeError(f'{name}: pod łbem M2,5 zostaje {z1 - gl - z0:.2f}')
+    shape = scal(wytnij(shape, name, narz))
+    return shape, f'gniazda łbów M2,5 fi{d:.1f} x {gl} na 4 przelotach, pod łbem {z1 - gl - z0:.2f}'
+
+
+def pas_osi5(shape, name):
+    """Zwęża środkowy pas przy osi J5 (oś X) w miejscu, w które wchodzą pogrubione ucha 5_zebatka_54."""
+    luk = [a.Cylinder() for a in (BRepAdaptor_Surface(f) for f in faces(shape) if abs(bbox(f)[0] - 10.0 * base.SCALE) < 0.01)
+           if a.GetType() == GeomAbs_Cylinder and abs(a.Cylinder().Radius() - 25.0 * base.SCALE) < 0.02]
+    if len(luk) != 1:
+        raise RuntimeError(f'{name}: środkowy pas przy J5: {len(luk)} łuków')
+    c, r_zew, pol = luk[0].Axis().Location(), luk[0].Radius(), 5.0 * base.SCALE
+    # dno szczelin na ucha: płaszczyzny między pasem a bokami części
+    dno = min(v.Z() for v in vertices(shape) if abs(abs(v.X()) - pol) < 0.01 and abs(abs(v.Y()) - r_zew) < 0.01 and v.Z() > 0)
+    narz = []
+    for x0, x1 in ((-pol, -PAS_OS5_POL), (PAS_OS5_POL, pol)):
+        pier = axis_ring(gp_Pnt(0, c.Y(), c.Z()), gp_Dir(1, 0, 0), x0, x1, PAS_OS5_R, 40.0)
+        for y0, y1 in ((-r_zew, -15.0), (15.0, r_zew)):
+            narz.append(wspolna(pier, pudelko(x0, x1, y0, y1, dno, c.Z())))
+    v0 = volume(shape)
+    shape = scal(wytnij(shape, name, narz))
+    return shape, f'środkowy pas przy J5 {2 * pol:.2f} -> {2 * PAS_OS5_POL:.2f} poza promieniem {PAS_OS5_R} ({volume(shape) - v0:.0f} mm3)'
+
+
+def krawedzie(shape):
+    """Różne krawędzie bryły: lista (krawędź, 5 punktów na niej)."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.TopAbs import TopAbs_EDGE
+    out, ex = [], TopExp_Explorer(shape, TopAbs_EDGE)
+    while ex.More():
+        e = TopoDS.Edge(ex.Current())
+        if not any(e.IsSame(o) for o, _ in out):
+            k = BRepAdaptor_Curve(e)
+            u0, u1 = k.FirstParameter(), k.LastParameter()
+            out.append((e, [k.Value(u0 + t * (u1 - u0)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]))
+        ex.Next()
+    return out
+
+
+def scianka_z_kopula(xc, rm, r1, x_sc, z_osi, grub, r_max, dol):
+    """Ścianka przy J5 (oś X na wysokości z_osi): płaska x = x_sc, od promienia, na którym zaczyna się kopuła, łuk r1
+    wokół (xc, rm). Górą obrócona o 180°, w dół wyciągnięta o dol. Grubość grub. Zwraca (bryła, promień krawędzi)."""
+    def p(x, r):
+        return gp_Pnt(x, 0, z_osi + r)
+
+    def odcinek(a, b):
+        return BRepBuilderAPI_MakeEdge(p(*a), p(*b)).Edge()
+
+    def luk(r, a, b):
+        fi = [math.atan2(q[1] - rm, q[0] - xc) % (2 * math.pi) for q in (a, b)]
+        m = sum(fi) / 2
+        return BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(p(*a), p(xc + r * math.cos(m), rm + r * math.sin(m)), p(*b)).Value()).Edge()
+    r2, x_t = r1 - grub, x_sc + grub
+    a = (x_sc, rm - math.sqrt(r1 ** 2 - (xc - x_sc) ** 2))
+    b, c = ((xc - math.sqrt(r ** 2 - (rm - r_max) ** 2), r_max) for r in (r1, r2))
+    d = (x_t, rm - math.sqrt(r2 ** 2 - (xc - x_t) ** 2))
+    w = BRepBuilderAPI_MakeWire()
+    for e in (odcinek((x_sc, 0), a), luk(r1, a, b), odcinek(b, c), luk(r2, c, d), odcinek(d, (x_t, 0)), odcinek((x_t, 0), (x_sc, 0))):
+        w.Add(e)
+    profil = BRepBuilderAPI_MakeFace(w.Wire()).Face()
+    os_x = gp_Ax1(gp_Pnt(0, 0, z_osi), gp_Dir(1, 0, 0))
+
+    def obrocony(kat):
+        tr = gp_Trsf()
+        tr.SetRotation(os_x, kat)
+        return BRepBuilderAPI_Transform(profil, tr, True).Shape()
+    boki = [BRepPrimAPI_MakePrism(obrocony(k), gp_Vec(0, 0, -dol)).Shape() for k in (-math.pi / 2, math.pi / 2)]
+    return one_solid(fuse_many(BRepPrimAPI_MakeRevol(obrocony(-math.pi / 2), os_x, math.pi).Shape(), boki)), a[1]
+
+
+def naroznik_j5(shape, name, promien):
+    """Zaokrągla (dokłada materiał) nasadę występu łożyska J5 i jego żeberek oraz karb pod kopułą.
+
+    Górne żeberko wbiega w wklęsłą krawędź, na której płaska ścianka przechodzi w kopułę (torus). Zaokrąglenie samej
+    nasady kończyło się tam ostro. W pliku części żeberka łączą się z występem stopniami 0,04 mm, na których
+    zaokrąglanie zawodzi, dlatego ścianka z kopułą, żeberka i występ są tu zbudowane od nowa z wymiarów zmierzonych
+    w części, zaokrąglone i dodane do niej."""
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    S, x_sc = base.SCALE, 22.0 * base.SCALE                   # x_sc: ścianka, z której wyrasta występ
+    pow_ = [(BRepAdaptor_Surface(f), f) for f in faces(shape)]
+    walce = [(a, f) for a, f in pow_ if a.GetType() == GeomAbs_Cylinder]
+    wyst = [a for a, _ in walce if abs(2 * a.Cylinder().Radius() - 10.0 * S) < 0.03
+            and abs(a.Cylinder().Axis().Direction().X()) > 0.999]
+    luki = [(a, f) for a, f in walce if abs(2 * a.Cylinder().Radius() - 30.0 * S) < 0.03
+            and abs(a.Cylinder().Axis().Direction().Y()) > 0.999]
+    torusy = sorted((a.Torus() for a, _ in pow_ if a.GetType() == GeomAbs_Torus), key=lambda q: -q.MinorRadius())
+    if len(wyst) != 1 or len(luki) != 2 or len(torusy) != 2:
+        raise RuntimeError(f'{name}: występ J5: {len(wyst)} walców, {len(luki)} łuków żeberek, {len(torusy)} torusów kopuły')
+    c, r_w, kop = wyst[0].Cylinder().Axis().Location(), wyst[0].Cylinder().Radius(), torusy[0]
+    x_cz = min(v.X() for _, f in luki for v in vertices(f))   # koniec żeberek (przy łożysku)
+    gr = max(v.Y() for _, f in luki for v in vertices(f))     # pół grubości żeberka
+    sciana, r_kr = scianka_z_kopula(kop.Axis().Location().X(), kop.MajorRadius(), kop.MinorRadius(), x_sc, c.Z(), 1.5, 15.0, 20.0)
+    osie, h = [a.Cylinder().Axis().Location() for a, _ in luki], r_kr + 0.88     # h: żeberko kończy się w ściance
+    zeb = cut(pudelko(x_cz, x_sc + 1.0, -gr, gr, c.Z() - h, c.Z() + h),
+              [walec_osi(gp_Pnt(o.X(), 0, o.Z()), gp_Dir(0, 1, 0), -9, 9, 15.0 * S) for o in osie])
+    zeb = max(solids(zeb), key=volume)                        # bez okruchów po drugiej stronie łuków
+    oska = gp_Pnt(x_cz, c.Y(), c.Z())
+    pom = clean(fuse(sciana, fuse(zeb, walec_osi(oska, gp_Dir(1, 0, 0), 0, x_sc + 1.0 - x_cz, r_w))))
+    srodek = walec_osi(oska, gp_Dir(1, 0, 0), -1.0, 20.0, 3.0)        # jest tam otwór wkładki
+    wystaje = volume(cut(pom, [srodek, shape]))
+    if wystaje > 0.05:
+        raise RuntimeError(f'{name}: ścianka pomocnicza przy J5 wystaje poza część o {wystaje:.2f} mm3')
+    op, ile = BRepFilletAPI_MakeFillet(pom), dict(nasada=0, karb=0, kopula=0)
+    for e, q in krawedzie(pom):
+        r = [math.hypot(w.Y() - c.Y(), w.Z() - c.Z()) for w in q]
+        na_sciance = all(abs(w.X() - x_sc) < 1e-3 for w in q)
+        if na_sciance and all(abs(x - r_kr) < 0.01 for x in r):           # krawędź ścianka/kopuła: promień wygaszony
+            od_zeberka = abs(q[0].Y()) < abs(q[-1].Y())
+            op.Add(*((promien, NAROZNIK_J5_WYGASZENIE) if od_zeberka else (NAROZNIK_J5_WYGASZENIE, promien)), e)
+            ile['kopula'] += 1
+        elif na_sciance and max(r) < r_kr + 1.0 and max(abs(w.Y()) for w in q) < r_kr - 1.0:
+            op.Add(promien, e)
+            ile['nasada'] += 1
+        elif (not na_sciance and max(abs(w.Y()) for w in q) < gr + 0.01 and min(r) > r_kr - 0.2 and max(r) < r_kr + 0.3
+              and x_sc - 1.0 < min(w.X() for w in q) and q[2].Z() > c.Z()):         # żeberko / kopuła
+            op.Add(promien, e)
+            ile['karb'] += 1
+    if ile != dict(nasada=7, karb=3, kopula=2):
+        raise RuntimeError(f'{name}: krawędzie do zaokrąglenia przy J5: {ile}')
+    try:
+        op.Build()
+        ok = op.IsDone() and BRepCheck_Analyzer(op.Shape()).IsValid() and volume(op.Shape()) > volume(pom)
+    except Exception:          # OCCT rzuca różne wyjątki, gdy promień się nie mieści
+        ok = False
+    if not ok:
+        raise RuntimeError(f'{name}: zaokrąglenie R{promien} przy J5 nie powiodło się')
+    # wygaszony promień przedłuża się w dół po prostych krawędziach: ucięty 1 mm nad osią, jeszcze na łuku (ucięty na
+    # końcu łuku dawał niepoprawną ścianę po zapisie do STEP)
+    boki = [pudelko(0, x_sc + 0.1, *sorted((sg * 7.0, sg * 16.0)), c.Z() - 21.0, c.Z() + 1.0) for sg in (-1, 1)]
+    v0, przyrost = volume(shape), cut(op.Shape(), [srodek] + boki)
+    # powierzchnie bryły pomocniczej pokrywają się ze ścianką części, a na takich sumowanie potrafi zawieść: wynik ma
+    # zawierać w całości starą część i przyrost, i nic ponadto
+    wynik = one_solid(fuse(shape, one_solid(przyrost)))
+    reszta = [volume(cut(q, [wynik])) for q in (shape, przyrost)] + [volume(cut(wynik, [shape, przyrost]))]
+    dv = volume(wynik) - v0
+    if max(abs(q) for q in reszta) > 1e-3 or abs(dv - volume(cut(przyrost, [shape]))) > 0.2:
+        raise RuntimeError(f'{name}: suma przy J5 niedokładna: {[round(q, 3) for q in reszta]}, +{dv:.2f} mm3')
+    shape = scal(wynik)
+    return shape, f'narożnik występu J5 i karb pod kopułą zaokrąglone R{promien:.1f} (+{dv:.1f} mm3)'
+
+
+def szczeliny_osi5(shape, name, r_scianka, r_pas):
+    """Zaokrągla (dokłada materiał) rogi dna szczelin na ucha 5_zebatka_54: przy ściance i przy środkowym pasie."""
+    wys = 25.0 * base.SCALE                                    # zewnętrzny promień pasa i boku części
+    x_sz = 11.7 * base.SCALE                                   # ścianka od strony silnika: x = 9,87
+    dno = min(v.Z() for v in vertices(shape) if abs(abs(v.X()) - PAS_OS5_POL) < 0.01 and v.Z() > 0)
+    narz = []
+    for y0, y1 in ((-wys, -22.0 * base.SCALE), (22.0 * base.SCALE, wys)):
+        for x, zn, r in ((x_sz, -1, r_scianka), (PAS_OS5_POL, 1, r_pas), (-PAS_OS5_POL, -1, r_pas)):
+            x0, x1 = sorted((x - zn * 0.3, x + zn * r))        # 0,3 w głąb materiału, żeby powierzchnie się nie pokrywały
+            narz.append(one_solid(cut(pudelko(x0, x1, y0, y1, dno - 0.3, dno + r),
+                                      [walec_osi(gp_Pnt(x + zn * r, 0, dno + r), gp_Dir(0, 1, 0), -30.0, 30.0, r)])))
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, narz))
+    dv, ma = volume(shape) - v0, sum((1 - math.pi / 4) * r ** 2 * 3.0 * base.SCALE * 2 for r in (r_scianka, r_pas, r_pas))
+    if abs(dv - ma) > 0.05 + 0.02 * ma:
+        raise RuntimeError(f'{name}: zaokrąglenie szczelin dodało {dv:.2f} mm3 zamiast {ma:.2f}')
+    return shape, f'rogi dna szczelin na ucha: R{r_scianka} przy ściance, R{r_pas} przy pasie (+{dv:.1f} mm3)'
+
+
+def glebsze_gniazdo_607(shape, name, o_ile):
+    """Gniazdo łożyska 607 głębsze o o_ile niż teraz, razem z podcięciem Ø12,66 w dnie: bez tego pierścień wewnętrzny
+    łożyska miałby do dna 0,09 zamiast 0,69."""
+    st, = find_seats(shape)
+    d_podc = 15.0 * base.SCALE
+    (p, k0, _, dno), = policz(name, otwory_z_dnem(shape, d_podc), 1, 'podcięcie dna gniazda 607')
+    out, k = st['out'], st['dirn']
+    w_glab = gp_Dir(-out * k.X(), -out * k.Y(), -out * k.Z())
+    gniazdo = BRepPrimAPI_MakeCylinder(gp_Ax2(along(st['p'], k, st['s_floor']), w_glab), st['d'] / 2, o_ile).Shape()
+    shape = scal(wytnij(shape, name, [fuse(gniazdo, walec_osi(p, k0, dno - 0.01, dno + o_ile, d_podc / 2))]))
+    nowe, = find_seats(shape)
+    g0, g1 = abs(st['s_face'] - st['s_floor']), abs(nowe['s_face'] - nowe['s_floor'])
+    if abs(g1 - g0 - o_ile) > 0.005 or seat_blocked(shape, nowe) > 1e-3:
+        raise RuntimeError(f'{name}: gniazdo 607 {g0:.2f} -> {g1:.2f}')
+    return shape, f'gniazdo 607 głębsze {g0:.2f} -> {g1:.2f}'
+
+
+def wkladki_m3(shape, name, ile, d_new):
+    """Otwory pod wkładki M3 (Ø4,72 i Ø4,56) zmniejszone do d_new: zasypane i wycięte od nowa."""
+    otw = [(d * base.SCALE,) + o for d in WKLADKI_M3_ORYG
+           for o in otwory_z_dnem(shape, d * base.SCALE, przeloty=True)]
+    policz(name, otw, ile, 'wkładki M3')
+    if not 0 < d_new < min(o[0] for o in otw):
+        raise RuntimeError(f'{name}: otwór M3 {d_new} nie jest mniejszy od obecnych')
+    shape = dodaj(shape, name, [walec_osi(p, k, s0, s1, d / 2 + 0.01) for d, p, k, s0, s1 in otw])
+    shape = scal(wytnij(shape, name, [walec_osi(p, k, s0 - 0.3, s1, d_new / 2) for _, p, k, s0, s1 in otw]))
+    policz(name, otwory_z_dnem(shape, d_new, przeloty=True), ile, 'wkładki M3 po zmianie')
+    return shape, f'wkładki M3 -> fi{d_new:.2f} (x{ile})'
+
+
+def zadanie8(parts):
+    """Otwory wkładek M2,5, ścianki przy wkładkach M2, głębsze gniazda łbów i łożyska 607, narożnik J5."""
+    notes = {}
+
+    def zrob(name, fun, *arg):
+        parts[name], note = fun(parts[name], name, *arg)
+        if not BRepCheck_Analyzer(parts[name]).IsValid():
+            raise RuntimeError(f'{name}: niepoprawna bryła po {fun.__name__}')
+        notes[name] = notes[name] + '; ' + note if name in notes else note
+
+    zrob('4_przedramie_silnik', naroznik_j5, NAROZNIK_J5_R)
+    for name, (d, ile) in WKLADKI_M25.items():
+        zrob(name, wkladki_m25, d, ile)
+    zrob('5_zebatka_54', uszy_zebatki54)
+    zrob('3_lokiec_lacznik', scianki_m2_lacznik)
+    zrob('4_przedramie_silnik', scianki_m2_przedramie)
+    zrob('4_przedramie_silnik', gniazda_osi4)
+    zrob('4_przedramie_silnik', pas_osi5)
+    if SZCZELINY_OS5_R is not None:
+        zrob('4_przedramie_silnik', szczeliny_osi5, *SZCZELINY_OS5_R)
+    for name, ile in GNIAZDA_M2X16.items():
+        zrob(name, gniazda_m2x16, ile)
+    name = 'tulejka_lozyska_607'
+    d = GNIAZDO_TULEJKI_ORYG * base.SCALE
+    (p, k, _, s1), = policz(name, otwory_z_dnem(parts[name], d), 1, 'gniazdo łba')
+    parts[name] = scal(wytnij(parts[name], name, [walec_osi(p, k, s1, s1 + GNIAZDO_TULEJKI_GLEBIEJ, d / 2)]))
+    notes[name] = f'gniazdo łba głębsze o {GNIAZDO_TULEJKI_GLEBIEJ}, pod łbem {bbox(parts[name])[2] - 2.0 * base.SCALE - GNIAZDO_TULEJKI_GLEBIEJ:.2f}'
+    for name, o_ile in GNIAZDO_607_GLEBIEJ.items():
+        zrob(name, glebsze_gniazdo_607, o_ile)
+    if WKLADKA_M3_OTWOR is not None:
+        for name, ile in WKLADKI_M3.items():
+            zrob(name, wkladki_m3, ile, WKLADKA_M3_OTWOR)
+    return notes
+
+
+ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6, zadanie7, zadanie8]
 
 
 # ---------------------------------------------------------------------------

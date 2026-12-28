@@ -46,7 +46,7 @@ Jedna część ma rowek, druga kieszenie. Promień rowka i kieszeni 2,20 (kulka 
 | Część | Co zrobić |
 |---|---|
 | `2_trzymacz_silnika` | z NEMA 23 na NEMA 17 z przekładnią. Zastępuje go [przyjęty uchwyt](cad/propozycja_uchwyt_barku/README.md) (D18), do przeniesienia do `cad/step/`; wymagania: D5 i D13 |
-| `6_trzymacz_serwa` | gniazdo z MG995 na MG92B |
+| `6_trzymacz_serwa` | gniazdo z MG995 na MG92B; rozstaw otworów M2,5 do `5_zebatka_54` 13,92 → 12,56 (wzdłuż osi koła; drugi rozstaw 28,68 bez zmian) |
 | `6_chwytak_sciana`, `6_palec_serwo` | otwory serwa i orczyka zmalały przy skalowaniu, prawdopodobnie wystarczy wrócić do wymiarów oryginału (najpierw zmierzyć MG92B); otwory Ø2,53 pod wkładki M2 powiększyć |
 | `6_chwytak_nakladka` | 3 otwory na śruby M2: Ø1,94 → Ø2,40, teraz śruba nie przejdzie |
 

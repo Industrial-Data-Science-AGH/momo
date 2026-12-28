@@ -94,13 +94,18 @@ def race_frame(shape):
 
 
 GLEB_WKLADKI = 4.2      # głębokość otworów pod wkładki w częściach
+# żebra na tylnej krawędzi płytki wkładek: (Ø otworu, ścianka, x środka)
+WKLADKI_ZEBRA = [(f.WKLADKA_M25_OTWOR, f.WKLADKA_M25_SCIANKA, 8.0), (f.WKLADKA_M25_OTWOR, f.ZEBATKA54_SCIANKA, 24.0),
+                 (4.4, 3.0, 42.0)]
 GLEB_WKLADKI_ZEBRO = 3.4  # otwór M2 w żebrze 4,22 mm w 3_lokiec_lacznik ma 3,4 mm głębokości
 
 
 def plate_inserts():
     """Płytka 74 x 16 x 6: otwory pod wkładki jak w częściach (głębokość 4,2), od lewej:
     4,72 | 4,56 | 3,38 | 3,54 | 3,71 | 3,2 (M2, decyzja N6) | 3,2 na środku żebra 4,22 mm, głęboki na 3,4 mm:
-    ścianka 0,51 mm z obu stron, jak w 3_lokiec_lacznik (otwór w ściance 4,22). Ścięty narożnik = lewa strona."""
+    ścianka 0,51 mm z obu stron, jak w 3_lokiec_lacznik (otwór w ściance 4,22). Ścięty narożnik = lewa strona.
+    Na tylnej krawędzi, od lewej (WKLADKI_ZEBRA): M2,5 Ø4,0 w ściance 1,6 | M2,5 Ø4,0 w ściance 1,0 (5_zebatka_54) |
+    M3 Ø4,4 w grubym materiale (ścianka 3,0): czy ciaśniejszy otwór trzyma lepiej (f.WKLADKA_M3_OTWOR)."""
     d = [4.72, 4.56, 3.38, 3.54, 3.71, f.WKLADKA_M2_OTWOR]
     pl = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), 74.0, 16.0, 6.0).Shape()
     tools = []
@@ -110,11 +115,16 @@ def plate_inserts():
     tools.append(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(68.75, 2.11, 6 - GLEB_WKLADKI_ZEBRO), gp_Dir(0, 0, 1)),
                                           f.WKLADKA_M2_OTWOR / 2, GLEB_WKLADKI_ZEBRO + 0.1).Shape())
     tools.append(BRepPrimAPI_MakeBox(gp_Pnt(63.5, 4.22, -0.1), 11.0, 12.0, 6.2).Shape())   # zostaje żebro 4,22
+    for di, sc, x in WKLADKI_ZEBRA:
+        r = di / 2 + sc                       # żebro o szerokości 2 r, otwór r od krawędzi płytki i r od końca żebra
+        pl = f.fuse(pl, BRepPrimAPI_MakeBox(gp_Pnt(x - r, 15.0, 0), 2 * r, 1.0 + 2 * r, 6.0).Shape())
+        tools.append(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, 16.0 + r, 6 - GLEB_WKLADKI), gp_Dir(0, 0, 1)),
+                                              di / 2, GLEB_WKLADKI + 0.1).Shape())
     corner = BRepPrimAPI_MakeBox(gp_Pnt(-1, -1, -1), 4.0, 4.0, 8.0).Shape()
     rot = f.gp_Trsf()
     rot.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), math.radians(45))
     corner = f.BRepBuilderAPI_Transform(corner, rot, True).Shape()
-    return biggest(f.cut(pl, tools + [corner]))
+    return biggest(f.clean(f.cut(pl, tools + [corner])))
 
 
 def plate_clearance():
