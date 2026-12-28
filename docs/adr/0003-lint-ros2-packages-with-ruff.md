@@ -1,6 +1,6 @@
 # ADR 0003: Lint ROS 2 packages with ruff
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0004](0004-lint-ros2-packages-with-ament.md)
 - **Date:** 2026-12-23
 - **Deciders:** TODO (team members and supervisor)
 
