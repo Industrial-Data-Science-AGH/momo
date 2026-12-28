@@ -52,8 +52,8 @@ Run lint and tests before finishing your work. Do not leave code that fails the 
 - `tests/`: pytest tests.
 - `ros2_ws/`, `robotic_arm_scaled/`: ROS 2 packages. They are built with **colcon**, not uv.
   Keep `setup.py` and `setup.cfg` in ament_python packages: colcon needs them.
-  ruff lints and formats them like the rest of the repo; delete the `test_flake8.py` that `ros2 pkg create`
-  adds, because it conflicts with ruff (see [ADR 0003](docs/adr/0003-lint-ros2-packages-with-ruff.md)).
+  ruff skips them: they follow the ROS style and are checked by ament linters in `colcon test`
+  (see [ADR 0004](docs/adr/0004-lint-ros2-packages-with-ament.md)). Keep the `test_flake8.py` that `ros2 pkg create` adds.
 - `Dockerfile`, `compose.yaml`: the development container.
 - `docs/adr/`: Architecture Decision Records.
 - `.github/workflows/`: CI (pre-commit checks and pytest).
@@ -71,7 +71,7 @@ Run lint and tests before finishing your work. Do not leave code that fails the 
 ## Code conventions
 
 - Python 3.12, type annotations in new code.
-- Formatting and linting are handled by ruff. Do not debate style that ruff already settles.
+- Formatting and linting are handled by ruff (ament linters for ROS 2 packages). Do not debate style that ruff already settles.
 - Code, comments, documentation and commit messages are written in English.
 - A new feature or bug fix should come with a test in `tests/`.
 
