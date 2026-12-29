@@ -1,6 +1,6 @@
 # Ramię 27/32: podsumowanie stanu
 
-Stan na 26.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md](RAMIE.md).
+Stan na 29.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md](RAMIE.md).
 
 ## 1. W skrócie
 
@@ -8,10 +8,11 @@ Stan na 26.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md]
 - **Ramię da się złożyć, ale po poprawkach.** 23.12 sprawdziliśmy części, montaż, kolizje, obliczenia i zakupy ([otwarte sprawy](RAMIE.md#8-otwarte-sprawy-i-pomiary)).
 - **Silnik barku i koło 20 zębów można zamawiać.** Producent potwierdził 26.12, że wał wytrzyma 300 N, a potrzeba najwyżej ok. 160 N ([szczegóły](RAMIE.md#6-zakupy-wymagania-i-ilości)).
 - **Nie zamawiać silnika łokcia.** [Nie ma zapasu przy 100 g](RAMIE.md#momenty-napędów).
-- **Podstawy nie ma czym przykręcić do bazy.** Mocowanie trzeba zaprojektować przed drukiem podstawy.
+- **Mocowanie do bazy jest zaprojektowane, jeszcze bez przymiarki.** Płyta leży na obudowie, 4 pasy ściągają ją do ramy środkowej ([opis](RAMIE.md#mocowanie-do-bazy-d23)). Wymiary są ze zdjęć, więc płyty jeszcze nie ciąć.
+- **`1_podstawa_duza` jeszcze nie drukować:** czop łożyska osi 1 ma zapas 1,1–1,4 zamiast 3, propozycja to stalowy kołek (D24).
 - **Baza jest wystarczająco ciężka.** Waży 4,15–4,65 kg, a [potrzeba ok. 3,05 kg](RAMIE.md#przewracanie-bazy). Bokiem nie hamować mocniej niż 1 m/s².
 - **Uchwyt silnika barku i płyta AB są przyjęte** i stoją w obu złożeniach. Kolizji w złożeniu nie ma. W ruchu trzeba pilnować [bezpiecznych zakresów osi](RAMIE.md#8-otwarte-sprawy-i-pomiary).
-- **MES powtórzony dla mas ze slicera** (części ruchome [832 g](RAMIE.md#masy-wydruków-ze-slicera)): 8 części ma wymagany zapas 3, wynik prawego stojaka jest niepewny.
+- **Zapas 3 mają wszystkie policzone części ramienia oprócz pięciu:** cztery mają 2,6–2,9 (przyjęte, sprawdzi je [próba obciążenia](RAMIE.md#wytrzymałość-mes)), a czop osi 1 w podstawie 1,1–1,4. Wynik prawego stojaka jest niepewny.
 - **Ustalone 22.12:** ładunek 100 g, pasek barku 6 mm, oś 4 z ograniczonym ruchem ([decyzje D16, D19, D20](RAMIE.md#7-decyzje)).
 
 ## 2. Co zrobiliśmy
@@ -59,7 +60,8 @@ Co KJ ma sprawdzić w Inventorze:
 - [x] **Silnik barku** `17HS19-1684S-MG5`: StepperOnline odpowiedział 26.12, wał i wymiary pasują, plan B niepotrzebny.
       Montować złączem do góry albo w bok: [RAMIE.md, rozdział 6](RAMIE.md#6-zakupy-wymagania-i-ilości).
 - [ ] **Łokieć (D22):** mocniejszy silnik czy ok. 50 g ładunku zamiast 100 g? [Decyzje](RAMIE.md#7-decyzje).
-- [ ] **Mocowanie ramienia do bazy:** jak i kto je projektuje.
+- [ ] **Mocowanie ramienia do bazy (D23):** przymiarka na robocie i miejsce na E-STOP.
+- [ ] **Czop osi 1 (D24):** stalowy kołek zamiast czopu z PLA?
 - [ ] **Zgoda autora oryginału** na użycie i publikację plików. Jego repo nie ma licencji, a nasze części, także nowa płyta, to przeróbki jego plików.
       Do ustalenia, kto do niego pisze.
 - [ ] **ADR o skali 27/32:** do napisania.

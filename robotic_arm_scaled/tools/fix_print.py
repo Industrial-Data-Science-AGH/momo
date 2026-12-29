@@ -117,6 +117,7 @@ CZOPY = {
     '3_ramie_klapa': 8.1,         # w 3_kolo_posrednie_54_27
     'tulejka_lozyska_607': 8.1,   # tulejka na śrubę
 }
+CZOP_OS1_R = 0.25       # mm, 1_podstawa_duza: nasada czopu; łożysko 607 ma fazkę min. 0,3, więc dalej siada na oporze
 
 # Zadanie 4. Bieżnie kulkowe ("lazy susan"): kulki 4 mm zamiast 5 mm.
 # U Pasia: jedna część ma rowek (torus R 2,7 + daszek 35° na dnie), druga kieszenie (kule R 2,7) w kołnierzykach,
@@ -2652,13 +2653,29 @@ def uszy_silnika(shape, name):
     return shape, note + f'; zakładki M3 grubsze o {ZAKLADKA_GRUBIEJ}, gniazdo łba fi{ZAKLADKA_GNIAZDO}'
 
 
+def nasada_czopu(shape, name, r):
+    """1_podstawa_duza: wklęsłe zaokrąglenie r między czopem łożyska osi 1 a jego oporą."""
+    r_cz = (LOZYSKO_607_d - LUZ_CZOPU) / 2
+    czopy = [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and not is_hole(f)
+             and abs(BRepAdaptor_Surface(f).Cylinder().Radius() - r_cz) < 1e-3]
+    f, = policz(name, czopy, 1, 'czop łożyska osi 1')
+    p, z0, d = BRepAdaptor_Surface(f).Cylinder().Axis().Location(), min(v.Z() for v in vertices(f)), gp_Dir(0, 0, 1)
+    o = gp_Pnt(p.X(), p.Y(), z0)
+    pas = cut(axis_ring(o, d, -0.05, r, r_cz - 0.3, r_cz + r),
+              [BRepPrimAPI_MakeTorus(gp_Ax2(gp_Pnt(p.X(), p.Y(), z0 + r), d), r_cz + r, r).Shape()])
+    return scal(dodaj(shape, name, [pas])), f'nasada czopu łożyska R{r}'
+
+
 def zadanie9(parts):
-    """Uszy do przykręcenia ramienia do płyty bazy."""
+    """Uszy do przykręcenia ramienia do płyty bazy i nasada czopu osi 1."""
     notes = {}
     for name, fun in (('1_podstawa_duza', uszy_podstawy), ('1_podstawa_silnik_dol', uszy_silnika)):
         parts[name], notes[name] = fun(parts[name], name)
         if not BRepCheck_Analyzer(parts[name]).IsValid():
             raise RuntimeError(f'{name}: niepoprawna bryła po {fun.__name__}')
+    name = '1_podstawa_duza'
+    parts[name], note = nasada_czopu(parts[name], name, CZOP_OS1_R)
+    notes[name] += '; ' + note
     return notes
 
 

@@ -34,8 +34,8 @@ ROZSTAWY_KOL = (0.218, 0.223, 0.228)   # m, środek koła lewego - prawego: 26,0
 MASA_BAZY = (4.15, 4.65)    # kg, z akumulatorem i LiDAR-em (pomiar)
 H_BAZY = 0.085              # m, wysokość środka masy bazy nad podłogą (ZAŁOŻENIE)
 # Oś J1 ramienia względem środka między kołami (x do przodu, y w lewo) i spód podstawy ramienia nad podłogą.
-RAMIE_XY = (0.030, 0.0)     # m, położenie do tabel i wykresu
-RAMIE_Z = 0.185             # m: góra korpusu 0,175 + płyta 0,010 (do pomiaru: wysokość korytka)
+RAMIE_XY = (0.030, 0.0)     # m, położenie do tabel i wykresu; nad ramą środkową bazy, jak w plyta_bazy.py
+RAMIE_Z = 0.185             # m: góra korpusu 0,175 + płyta 0,010 na obudowie (wysokość ze zdjęcia)
 POLOZENIA = [(x, 0.0) for x in (-0.100, -0.060, -0.030, 0.0, 0.030, 0.060)] + [(0.030, 0.010), (0.030, -0.010)]
 # Masy: człon, kg, środek masy w układzie członu [mm]. Wydruki ze slicera (4 obrysy, 40%), silniki NEMA 14 (łokieć 170 g),
 # silnik barku 0,52 kg (szacunek, do zważenia); położenia z CAD-a. Ramię (arm_link2) z podziałem na części, bo w najgorszej

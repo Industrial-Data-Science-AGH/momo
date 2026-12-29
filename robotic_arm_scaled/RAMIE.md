@@ -14,7 +14,7 @@ Uzasadnienie skali: [docs/propozycja.pdf](docs/propozycja.pdf). Kroki projektu: 
 **Jeszcze nie drukować:**
 - **`1_gora_obrotowa` z `cad/step/` nie drukować**: zastępuje ją płyta z 4 wkładkami (D18). Nowy uchwyt barku: szerokość paska już go nie blokuje (D19), a wymiary silnika producent potwierdził (rozdział 6). Przed drukiem zostały: kontrola w Inventorze i przeniesienie obu części do `cad/step/` (rozdział 8).
 - `2_trzymacz_silnika`, `6_trzymacz_serwa`, `6_chwytak_sciana`, `6_palec_serwo`, `6_chwytak_nakladka`: do przerysowania (rozdział 2).
-- `1_podstawa_duza`, `1_podstawa_silnik_dol`: uszy do płyty bazy już są (D23, propozycja). Przed drukiem: próbki 4, 8 i 9, kontrola w Inventorze, zgoda na D23 i decyzja o czopie osi 1 (rozdział 5; dotyczy `1_podstawa_duza`).
+- `1_podstawa_duza`: czeka na decyzję o czopie osi 1 (D24, zapas tylko 1,1–1,4). `1_podstawa_silnik_dol`: kształt gotowy, uszy przyjęte (D23). Przed drukiem obu: próbki 4, 8 i 9 oraz kontrola w Inventorze.
 
 ## 2. Części
 Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są stałymi na górze `tools/fix_print.py`.
@@ -31,7 +31,7 @@ Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są sta
 | `4_przedramie_klapa` | płyta przy łożysku J5 grubsza o 2,6 i kołnierz 45° × 2 (D3) |
 | `1_gora_podstawy_silnik`, `3_ramie_glowne`, `4_przejscie_lokiec`, `4_przedramie_silnik` | otwory M3 silnika NEMA 14 Ø3,40; w dwóch ostatnich otwór na czop silnika Ø22,4 |
 | `1_podstawa_silnik_dol`, `2_laczenie_stojakow`, `3_ramie_glowne`, `4_przedramie_silnik` | kanały nakrętek M4 7,20 (N7) |
-| `1_podstawa_duza`, `1_podstawa_silnik_dol` | uszy do płyty bazy (D23): 4 na okręgu R96 pod 45° i 2 po bokach z tyłu; grubość 8, otwór Ø4,5, miejsce na podkładkę Ø12, przejście w ściankę R5. Obrys `1_podstawa_duza` bez zmian (168,75 × 168,75) |
+| `1_podstawa_duza`, `1_podstawa_silnik_dol` | uszy do płyty bazy (D23): 4 na okręgu R96 pod 45° i 2 po bokach z tyłu; grubość 8, otwór Ø4,5, miejsce na podkładkę Ø12, przejście w ściankę R5. Obrys `1_podstawa_duza` bez zmian (168,75 × 168,75), nasada czopu łożyska R0,25 |
 | `1_podstawa_silnik_dol` | zakładki M3 do `1_podstawa_duza` grubsze o 2 (było 2,45), z gniazdem Ø6,2 na łeb. Śruba M3 bez zmian |
 | `3_ramie_glowne`, `3_lokiec_silnik`, `4_przedramie_klapa` | gniazda łbów M2 Ø4,20 i przeloty Ø2,40 (N7), w klapie płaskie gniazdo przy wszystkich 4 śrubach |
 | `3_lokiec_lacznik`, `3_ramie_klapa`, `4_przedramie_silnik` | otwory pod wkładki M2 Ø3,20 (N6) |
@@ -119,7 +119,10 @@ Pliki: `cad/test/` (12 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | M4×12 | uchwyt barku AB → gwint w kołnierzu przekładni (4) |
 | M4×20 | napinacze osi 2, 3 i 5 (8), na każdej śrubie 2 nakrętki ISO 4032 |
 | M4×16 niski łeb | napinacz osi 1 w `1_podstawa_silnik_dol` (2), na każdej śrubie 2 niskie nakrętki ISO 4035 |
-| M4×30 (płyta aluminiowa 4: M4×25) | `1_podstawa_duza` (4) i `1_podstawa_silnik_dol` (2) → płyta bazy, na wylot, podkładka Ø12 z obu stron, nakrętka samohamowna od spodu (D23, propozycja) |
+| M4×30 (płyta aluminiowa 4: M4×25) | `1_podstawa_duza` (4) i `1_podstawa_silnik_dol` (2) → płyta bazy, na wylot, podkładka Ø12 z obu stron, nakrętka samohamowna od spodu (D23) |
+| M4×20 stożkowa, ISO 10642 (płyta aluminiowa 4: M4×16) | płyta → kątownik pasa (4), łeb od spodu równo z płytą, nakrętka samohamowna u góry |
+| M4×16 | kątownik → pas (8), podkładka zwykła Ø9 z obu stron, nakrętka samohamowna |
+| M3×30 (długość potwierdzić przy przymiarce) | pas i dystanse → rama środkowa bazy (20), nakrętki w szczelinie ramy |
 
 - M2×16 wchodzi na 2,8 (łokieć) i 3,0 (ramię). W łokciu wkładka jest spiłowana do 2,5 i śruba łapie ją na całej długości. M2×18 w łokciu dobija do dna.
 - M2,5×12 wchodzi w otwór na 4,22, czyli przechodzi przez całą wkładkę (4,0) i kończy się równo z dnem. Gdy kulki trzymają części w odstępie (2 × ok. 0,27), wchodzi na ok. 3,7. Śruba dłuższa niż 12 oparłaby się o dno i nie docisnęła.
@@ -138,10 +141,14 @@ Pliki: `cad/test/` (12 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | M4×12 do kołnierza przekładni barku | 4 | 5 | wchodzi 7,0 w gwint o głębokości 8 |
 | nakrętka M4 ISO 4032 / niska ISO 4035 | 16 / 4 | 20 / 6 | 7 pod klucz, wysokość 3,2 / 2,2 |
 | pierścień dystansowy 4 × 5 × 0,5 | 20 | 24 | Ø zewn. ≤ 5,2; sklepu z tym wymiarem nie potwierdziliśmy, awaryjnie plasterki z rurki mosiężnej Ø5 |
-| **mocowanie do bazy (D23, po pomiarach korytka):** M4×30 / M4×20 / M4×16 | 6 / 4 / 8 | 8 / 6 / 10 | uszy / kątowniki do płyty sklejkowej 10 / kątowniki do ścianek korytka |
+| **mocowanie do bazy (D23):** M4×30 / M4×20 stożkowa / M4×16 | 6 / 4 / 8 | 8 / 6 / 10 | przy płycie aluminiowej 4: M4×25 / M4×16 stożkowa / M4×16 |
+| M3×30, nakrętka M3, podkładka M3 Ø7 (**kupić po przymiarce**) | 20 / 20 / 40 | 25 / 25 / 50 | długość dla dystansów 15; przy 11 wystarczy M3×25, przy 18 potrzeba M3×30–35 |
 | nakrętka samohamowna M4, DIN 985 | 18 | 22 | wysokość 5 |
-| podkładka powiększona M4, DIN 9021 | 24 | 30 | Ø12 × 1 |
-| kątownik stalowy 25 × 25 × 2, szerokość 30 | 4 | 5 | 1 otwór Ø4,5 do płyty, 2 do ścianki |
+| podkładka powiększona M4, DIN 9021 / zwykła M4 | 16 / 16 | 20 / 20 | Ø12 × 1 / Ø9 |
+| kątownik stalowy 25 × 25 × 2, szerokość 30 | 4 | 5 | w poziomym ramieniu szczelina 4,5 × 16,5 wzdłuż robota, 12,5 od pionowej ścianki; w pionowym 2 otwory Ø4,5, 9 i 19 nad płytą |
+| płyta 260 × 266: sklejka 10 albo aluminium 4 | 1 | 1 | ciąć dopiero po przymiarce |
+| pasy: PETG ok. 100 g albo płaskownik aluminiowy 12 × 3 | 4 × 189 | 1 m | dystanse zawsze drukowane |
+| guma 1 mm, pasek 30 × 260 | 2 | 2 | między płytą a obudową (propozycja) |
 | łożysko 684 ZZ (4 × 9 × 4) | 20 | 22 | rolki napinaczy, 2 na śrubę |
 | wkładka M3 | 36 (+4 do sprawdzenia) | 45 | Ø zewn. ok. 5, długość ≤ 4,2, zalecany otwór 4,5–4,8 (w częściach Ø4,72 i Ø4,56) |
 | wkładka M2,5 | 17 (+5 do sprawdzenia) | 20 (+6) | Ø zewn. 4,6, długość 4,0, zalecany otwór 4,0 (w częściach Ø4,00; w 5 do sprawdzenia nadal Ø3,38) |
@@ -228,8 +235,54 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 - Momenty w pliku są w N·m, Inventor chce N·mm (× 1000). Siła dotyczy całej grupy ścian, nie każdej osobno. Siatka: Average 0,05, Minimum 0,2, elementy krzywoliniowe. Po zagęszczeniu wynik ma się zmienić najwyżej o ok. 10%.
 - Sprawdzić reakcję z raportu z polem `reakcja_utwierdzenia` (znak może być odwrotny, moment tylko orientacyjnie). Piki na krawędzi utwierdzenia pominąć. Różnica od naszego MES do ok. 20% jest normalna.
 
-### Mocowanie do bazy (propozycja, D23)
-Przekrój od góry: łeb M4 → podkładka Ø12 → ucho 8 → płyta (sklejka 10) → podkładka Ø12 → nakrętka samohamowna. Płyta leży na ściankach korytka i zastępuje pokrywy, trzymają ją kątowniki.
+### Mocowanie do bazy (D23)
+![Płyta i przekrój przez pas](docs/img/mocowanie_bazy.png)
+
+Płyta leży na obudowie, a 4 pasy po bokach ściągają ją do sztywnej ramy środkowej, w której jest bateria. Pas ciągnie kątownik w dół na krawędź płyty, więc śruba kątownika tylko trzyma go na miejscu.
+Śruba ramienia, od góry: łeb M4 → podkładka Ø12 → ucho 8 → płyta → podkładka Ø12 → nakrętka samohamowna w otworze korytka. **Pokrywy korytka trzeba zdjąć.**
+
+**Wymiary bazy są ze zdjęć, dokładność ok. ±5** (stałe na górze `tools/plyta_bazy.py`): obudowa 260 szeroka, wierzch 175 nad podłogą; rama 150 × 236, bok cofnięty o 12 ± 4; na boku 2 rzędy po 5 otworów M3, 123 od siebie, 97–138 poniżej wierzchu.
+Niepotwierdzone: szczelina na nakrętki za otworami, drugi bok ramy taki sam, ścianka ramy 4 (założenie).
+
+Pliki w `cad/mocowanie_bazy/`:
+- `pas` (4 szt.): 12 × 189 × 3, regulacja ±8 w pionie w szczelinie u góry i ±6 wzdłuż robota w szczelinie kątownika. Druk z PETG na płasko, z płaskownika aluminiowego ten sam kształt.
+- `dystans_1`, `_2`, `_3`, `_5` (4, 8, 4 i 8 szt.): na jeden pas 1 + 2 + 2 + 3 + 5 + 5, co 1 mm do 18. Potrzeba ok. 15, dla cofnięcia 12 ± 4 od 11 do 19. Przy 19 dodrukować jeszcze jeden `dystans_1`.
+- `przymiar_pas` (1,2 grubości), `przymiar_rog_plyty` (lewy przedni róg; rowki pokazują bok obudowy, brzeg korytka i środek pasa).
+- `plyta_bazy_wstepny.dxf`: **nie ciąć przed przymiarką**.
+
+**Śruby M3 do ramy:** plan A: nakrętka w szczelinie. Plan B, gdy otwory są ślepe: wkładka M3 wtopiona w ramę (otwór trzeba rozwiercić, za zgodą właściciela bazy). Plan C, gdy otwory się nie nadają: `wariant_hak` pod dolną krawędzią ramy, ok. 17 nad podłogą. Haki z obu boków trzeba połączyć pod ramą prętem M4, inaczej się obrócą i zsuną.
+
+**E-STOP** stoi na obudowie przy szwie, ok. 42 od środka ramy, czyli tam, gdzie ma leżeć płyta:
+- **Wariant 1, zalecany: przestawić E-STOP** poza płytę (dalej niż 141 za środek ramy albo 119 przed). Przy podstawie ramienia i tak trudno byłoby go bezpiecznie nacisnąć.
+- Wariant 2: E-STOP zostaje, a jeden pas idzie na zapasowe otwory 20 × 10 (`wariant_pas_zapasowe_otwory`). Siły są prawie takie same, ale w płycie trzeba wyciąć miejsce na E-STOP, najwyżej ok. 40 od krawędzi, bo dalej stoi podstawa ramienia. Wycięcia nie policzono.
+
+Bateria: między pasami zostaje 111, komora ma ok. 108. Przy pasach przesuniętych do środka o ponad ok. 1,5 każdy zaczną ją zasłaniać. Czujniki po bokach są ok. 30 od środka pasa i zostają odsłonięte.
+
+**Płyta i pasy** przy 12 N·m w najgorszym z 24 kierunków i ciężarze 30 N:
+
+| Płyta | Masa | Pas | Siła w pasie, naciąg 0 / 30 N | Naprężenie płyty / dop. [MPa] | Ugięcie płyty | Koniec ramienia |
+|---|---|---|---|---|---|---|
+| sklejka 10 | 0,47 kg | PETG 3 | 32 / 35 N | 1,5 / 10 | 0,38 | 2,1 / 1,8 |
+| sklejka 10 | 0,47 kg | aluminium 3 | 35 / 37 N | 1,4 / 10 | 0,31 | 1,9 / 1,8 |
+| aluminium 4 | 0,75 kg | PETG 3 | 33 / 36 N | 8,8 / 50 | 0,45 | 2,2 / 1,9 |
+| aluminium 4 | 0,75 kg | aluminium 3 | 35 / 37 N | 7,9 / 50 | 0,37 | 2,1 / 1,9 |
+
+Jeden pas przy 39 N (największa siła z obu układów, zaokrąglona w górę):
+
+| Miejsce | Wynik | Zapas |
+|---|---|---|
+| pas z PETG przy szczelinie M4 | 1,7 MPa | 26 |
+| poślizg pasa pod 2 × M4, docisk po czasie spada o połowę (założenie) | trzyma 125 N | 3,2 |
+| śruba M3: 8 N w bok i do 15 N wyrywania | zginanie 114 MPa, gdyby dystanse nie pomagały | 5,6 |
+| otwór M3 w ramie z PLA | 0,7 MPa | ponad 30 |
+| podkładka M3 na PLA, dokręcenie 0,1 N·m | 5,7 MPa | 4,4 |
+| płyta na obudowie z PLA | 0,10 MPa | ponad 100 |
+
+- Do każdego kierunku doliczono ugięcie podstawy z PLA (1,2 na końcu ramienia). Nie doliczono luzu kulek i ugięcia samego ramienia.
+- **Naciąg jednego pasa: ok. 30 N, czyli 3 kg na wadze bagażowej.** Na obudowie to ok. 0,01 MPa, więc PLA się od tego nie odkształci. Gdy naciąg z czasem spadnie do zera, pasy dalej trzymają, tylko koniec ramienia rusza się o ok. 0,3 więcej.
+- Moment silnika osi 1 i hamowanie 1 m/s² przesuwają płytę siłą ok. 12 N. Samo tarcie trzyma 30 N na gładko i ok. 75 N na gumie, bez naciągu tylko 6 i 15 N. Dlatego guma i kontrola naciągu.
+- Nie policzono, jak rama środkowa trzyma się reszty bazy. Skrypt zakłada, że jest sztywna.
+- Kątowniki i pasy wystają do ok. 40 nad płytę. Obracające się części ramienia mijają kątowniki o co najmniej ok. 8. Po przymiarce uciąć nadmiar pasa.
 
 **Podstawa, MES** przy 12 N·m w 8 kierunkach, ciężarze ramienia 30 N, momencie osi 1 1,2 N·m i pasku osi 1 75 N. Płyta tylko podpiera, śruby trzymają przez podkładki:
 
@@ -241,36 +294,33 @@ Przekrój od góry: łeb M4 → podkładka Ø12 → ucho 8 → płyta (sklejka 1
 | uszy `1_podstawa_silnik_dol` | 0,4 | 2,0 | 0,9 | 12 |
 | reszta `1_podstawa_silnik_dol` | 1,3 | 1,3 | 1,3 | 19 |
 | zakładki M3 między częściami (pogrubione, przedtem zapas 1,9) | 5,3 | 7,1 | 3,4 | 3,5 |
-| **czop łożyska osi 1** | 0,3 | **9,2** | 8,3 | **2,7** |
+| **czop łożyska osi 1**, R0,25, gęsta siatka | 0,3 | **21–22** | 17–18 | **1,1–1,4** |
 
 - Naprężenia czytane 3 mm od podkładek i śrub. Tuż przy krawędzi podkładki model pokazuje ok. 11 MPa (ostry róg w modelu, wynik niepewny), dlatego śrub nie dociągać na siłę (ok. 0,5 N·m, propozycja).
 - Śruba w uchu przenosi najwyżej 64 N, śruba M3 pokrywy osi 1 najwyżej 63 N.
-- **Czop łożyska osi 1 ma zapas 2,7, czyli poniżej 3. Powodem jest pasek, nie mocowanie.** Pasek ciągnie silnik do osi 1 siłą 75 N (naciąg 2 × 20 N i pełny moment silnika), a policzono, że czop niesie to sam, bez pomocy kulek. Maksimum jest w ostrym rogu przy oporze łożyska. Pasek naciągać lekko, a czop obejrzeć po próbie. Do decyzji: małe zaokrąglenie w tym rogu.
-- Pierwsza kolumna jest z rzadkiej siatki, pozostałe z gęstej.
+- **Czop łożyska osi 1 jest za słaby: zapas 1,1–1,4.** Pasek ciągnie silnik do osi 1 siłą 75 N (naciąg 2 × 20 N i pełny moment silnika), a policzono, że czop niesie to sam, bez pomocy kulek. Samo zginanie czopu Ø6,8 daje 7,3 MPa, a w nasadzie rośnie 2–3 razy. Wcześniejsze 9,2 MPa (zapas 2,7) było z za rzadkiej siatki. Zaokrąglenie R0,25 jest już w części, ale nie wystarcza, a większe odsunęłoby łożysko od opory.
+- **Propozycja (D24):** stalowy kołek Ø7 h9 × 17 z tego samego pręta co kołek J2, w otworze na wylot. Osadzony na 11,0, wystaje 6,0, od spodu opiera się o płytę bazy. Opora łożyska zostaje na tej samej wysokości, a nasada pod nią rośnie do Ø16. Rozciąganie ok. 8 MPa, zapas 3,1, bez liczenia na klej.
+- Czop jest na siatce 0,05–0,1 w rogu. Reszta tabeli: pierwsza kolumna z rzadkiej siatki, pozostałe z gęstej.
+- Przy nowej płycie śruba ucha przenosi do 65 N zamiast 64 N, więc wyniki uszu zostają.
 
-**Płyta** (`tools/plyta_bazy.py`, wymiary korytka jeszcze niezmierzone):
+**Przymiarka na robocie** (przed cięciem płyty):
+1. Wydrukować 4 × `przymiar_pas`, komplet dystansów i `przymiar_rog_plyty`. Zdjąć pokrywy korytka.
+2. Sprawdzić otwory M3: czy śruba przechodzi, czy za nimi jest szczelina na nakrętkę, jaka jest ścianka ramy i czy drugi bok jest taki sam. Stąd wybór planu A, B albo C i długość śrub M3.
+3. Przyłożyć dystanse do ramy, aż wyjdą 3 poza bok obudowy. Zapisać grubość dla każdego z 4 pasów.
+4. Przykręcić cienkie pasy 2 śrubami M3 i zaznaczyć na nich wierzch obudowy. Sprawdzić, czy bateria wychodzi, a czujniki są odsłonięte.
+5. Położyć szablon rogu, sprawdzić otwór kątownika i odległość rzędów od środka bazy. Zmierzyć, gdzie zaczyna się niższy przód i czy obudowa jest pod płytą płaska.
+6. Zaznaczyć miejsce E-STOP-u, wybrać wariant.
+7. Poprawić stałe w `tools/plyta_bazy.py`, uruchomić z `--cad`, dopiero wtedy ciąć płytę i drukować pasy.
 
-| Płyta | Masa | Kątowniki | Odrywanie jednego kątownika | Docisk śrub do ścianki z PLA | Zginanie ścianki (dop. 8,3 MPa) | Ugięcie płyty | Koniec ramienia |
-|---|---|---|---|---|---|---|---|
-| sklejka 10 | 0,42 kg | 4 | 33 N | 1,4 MPa | 5,2 MPa | 0,05 | 1,4 |
-| sklejka 10 | 0,42 kg | 8 | 21 N | 0,9 MPa | 3,2 MPa | 0,03 | 1,3 |
-| aluminium 4 | 0,67 kg | 4 | 34 N | 1,4 MPa | 5,3 MPa | 0,06 | 1,4 |
-| aluminium 4 | 0,67 kg | 8 | 21 N | 0,9 MPa | 3,3 MPa | 0,04 | 1,3 |
-
-- Wystarczą 4 kątowniki. Sztywność sklejki (6000 MPa) i kątownika są założone, do sprawdzenia z kartą kupionej płyty.
-- Oś 1 jest w skrypcie 40 przed środkiem korytka. Dalej do przodu nakrętki przednich uszu wchodzą na kątowniki.
-- Przy 12 N·m koniec ramienia przesuwa się o ok. 1,4 mm, prawie wszystko przez podstawę z PLA. Do tego dojdą luzy kulek i ugięcie ramienia.
-- Najmniej pewna jest ścianka korytka, bo kątownik zgina ją w poprzek warstw. Od zewnątrz dać podkładki Ø12, a przy ściance cieńszej niż 3 pasek z blachy. Grubość 3 to założenie.
-- Skrypt nie sprawdza, czym samo korytko jest przykręcone do bazy. Te same 12 N·m musi przejść też tamtędy.
-- Montaż: ramię i kątowniki przykręcić do płyty na stole, potem płytę położyć na korytku i skręcić ścianki od zewnątrz. Nakrętki przy ściankach trzeba wcześniej przykleić do kątowników, bo po zamknięciu nie ma do nich dostępu.
-- Śruby uszu są dostępne kluczem od góry. Nad dwoma prawymi uszami przechodzi silnik barku: ustawić oś 1 na 0° (dostęp jest od ok. −27° do 27°).
+**Montaż:** ramię i kątowniki przykręcić do płyty na stole. Płytę położyć na gumie, przykręcić pasy z dystansami do ramy (M3: 0,1 N·m, czyli lekko). Każdy pas podciągnąć wagą do 3 kg za szczelinę u góry i dokręcić 2 × M4 (0,5 N·m).
+Śruby uszu są dostępne kluczem od góry. Nad dwoma prawymi uszami przechodzi silnik barku: ustawić oś 1 na 0° (dostęp jest od ok. −27° do 27°).
 
 **Próba mocowania** (przed założeniem ramienia):
-1. Skręcić podstawę, pokrywę osi 1 i płytę AB, przykręcić do płyty i korytka. **Bazę docisnąć do stołu:** 12 N·m by ją przewróciło (sama baza trzyma ok. 4,5 N·m).
+1. Skręcić podstawę, pokrywę osi 1 i płytę AB, zamocować na bazie pasami. **Bazę docisnąć do stołu:** 12 N·m by ją przewróciło (sama baza trzyma ok. 4,5 N·m).
 2. Do płyty AB przykręcić sztywną listwę, 0,6 m od osi 1. Nie używać do tego ramienia: bark jest na 4 N·m.
 3. Zawiesić 20 N (ok. 2 kg) na końcu listwy, czyli 12 N·m. Kolejno w 4 kierunkach: przód, tył, lewo, prawo, po 5 minut.
-4. Zapisać ugięcie końca listwy. Dobrze, gdy nic nie trzeszczy i nie pęka, między płytą a korytkiem nie ma szpary ponad 0,2, a po zdjęciu ciężaru koniec wraca do 0,5 (oba progi to propozycja).
-5. Obejrzeć uszy, czop osi 1 i ścianki korytka przy kątownikach. Śruby dociągnąć po 1 dniu i po tygodniu, bo PLA pełznie.
+4. Zapisać ugięcie końca listwy. Dobrze, gdy nic nie trzeszczy i nie pęka, pasy się nie przesunęły (zaznaczyć je pisakiem), a po zdjęciu ciężaru koniec wraca do 0,5 (propozycja).
+5. Obejrzeć uszy, czop osi 1 i ramę przy śrubach M3. Naciąg pasów i śruby sprawdzić po 1 dniu i po tygodniu, bo PLA i PETG pełzną.
 
 ### Masy wydruków ze slicera
 PrusaSlicer 2.7.2, PLA 1,24 g/cm³, warstwa 0,2, bez podpór:
@@ -325,7 +375,7 @@ Zapas dla bazy 4,15 kg, 130 g w chwytaku, wydruki ze slicera, rozstaw osi 349, �
 | 30 do przodu | 2,8 | 4,6 | 1,65 | 2,1 | 406 |
 | 30 do przodu i 10 w lewo | 2,8 | 4,6 | 1,75 | 2,0 | 406 |
 
-  Przesuwanie w przód i w tył nie zmienia najgorszego kierunku, więc wybieramy położenie najbardziej z przodu, jakie zmieści korytko. Przesunięcie o 10 w lewo dodaje 0,1 w prawo, warte zachodu dopiero po zmierzeniu środka masy bazy na boki.
+  Przesuwanie w przód i w tył nie zmienia najgorszego kierunku, więc wybrane jest 30 do przodu: oś 1 stoi wtedy nad ramą środkową, a podstawa mieści się na płycie. Wysokość podstawy 185 nad podłogą (obudowa 175 i płyta 10) jest już w tabeli. Przesunięcie o 10 w lewo dodaje 0,1 w prawo, warte zachodu dopiero po zmierzeniu środka masy bazy na boki.
 
 ## 6. Zakupy: wymagania i ilości
 Śruby, wkładki, łożyska i kulki są w rozdziale 4.
@@ -367,7 +417,7 @@ Paski zamknięte GT2, skok 2 mm, szerokość 6 mm (bark: D19), z włóknem szkla
 - Pasek osi 2 zamówić po próbie barku (D19), a paski osi 3 po sprawdzeniu koła pośredniego na oryginale. Do prób wystarczy otwarty 1–2 m. Oś 4 nie ma paska.
 
 ## 7. Decyzje
-Nowe decyzje: od D24. „Propozycja” czeka na zespół, „wariant” jest tylko opisany.
+Nowe decyzje: od D25. „Propozycja” czeka na zespół, „wariant” jest tylko opisany.
 
 | Nr | Decyzja | Powód | Stan |
 |---|---|---|---|
@@ -402,14 +452,19 @@ Nowe decyzje: od D24. „Propozycja” czeka na zespół, „wariant” jest tyl
 | D20 | oś 4: silnik zostaje, program ogranicza zgięcie dłoni w bok do ok. 30° przy 100 g; gdy to przeszkadza: silnik z przekładnią | dłoń całkiem w bok wymaga 0,25 N·m, silnik ma 0,18; przy 30° wystarczy 0,25 × sin 30° = 0,13 N·m | przyjęta 22.12.2026 |
 | D21 | druk: 4 obrysy, wypełnienie 40%, wyjątek: stojaki `2_stojak_*` 5 obrysów, 50%; do obliczeń masy ze slicera (rozdział 5) zamiast 414 g | wybrane mocniejsze ustawienia mimo większej masy | przyjęta 22.12.2026 |
 | D22 | łokieć: mocniejszy silnik osi 3 **albo** ładunek ok. 50 g zamiast 100 g (zapas 1,3 bez osprzętu; z osprzętem taki zapas jest przy ok. 30 g). Kandydat do sprawdzenia: 14HS17-0504S (0,23 N·m, 0,5 A, długość 42 zamiast 34); sprawdzić kartę, miejsce w ramieniu i masę | przy 100 g łokieć potrzebuje 0,83–0,92 N·m, a ma ok. 0,85 (rozdział 5) | propozycja |
-| D23 | mocowanie do bazy: 6 śrub M4 na wylot przez uszy podstawy (4 na R96, 2 z tyłu) do jednej sztywnej płyty zamiast pokryw korytka, sklejka 10 albo aluminium 4; płyta na 4 kątownikach metalowych skręconych przez długie ścianki, po 2 na połówkę | pokrywy są za cienkie; w MES przy 12 N·m uszy mają zapas ponad 3 (rozdział 5) | propozycja; płyta do poprawienia po pomiarach korytka |
+| D23 | mocowanie do bazy: 6 śrub M4 na wylot przez uszy podstawy (4 na R96, 2 z tyłu) do jednej płyty, sklejka 10 albo aluminium 4; płyta leży na obudowie, a 4 pasy 12 × 3 po bokach ściągają ją do ramy środkowej bazy | rama jest sztywna i ma gotowe otwory M3; przy 12 N·m pasy, śruby, płyta i uszy mają zapas ponad 3 (rozdział 5) | uszy i zasada przyjęte 29.12.2026; wymiary płyty i pasów po przymiarce |
+| D24 | czop łożyska osi 1: stalowy kołek Ø7 h9 × 17 na wylot, nasada Ø16, zamiast czopu z PLA | czop z PLA ma zapas 1,1–1,4 także po zaokrągleniu, z kołkiem ok. 3,1 (rozdział 5) | propozycja, części jeszcze nie zmieniono |
 
 ## 8. Otwarte sprawy i pomiary
 **Do wyjaśnienia:** silnik łokcia (D22). Główne zadania, osoby i terminy: [PODSUMOWANIE.md](PODSUMOWANIE.md).
 
 | Sprawa | Co zrobić | Co blokuje |
 |---|---|---|
-| Mocowanie do bazy (D23): uszy są, płyta tylko wstępnie | zmierzyć korytko (niżej), poprawić stałe w `tools/plyta_bazy.py`, dopiero potem ciąć płytę | płytę i kątowniki, druku podstawy nie |
+| Mocowanie do bazy (D23): wymiary bazy są ze zdjęć | przymiarka na robocie (rozdział 5), poprawić stałe w `tools/plyta_bazy.py` | cięcie płyty i zakup śrub M3 |
+| E-STOP stoi tam, gdzie ma leżeć płyta | przestawić (zalecane) albo wyciąć płytę i dać jeden pas na zapasowe otwory | cięcie płyty |
+| Czop osi 1 jest za słaby (D24) | zdecydować o stalowym kołku | druk `1_podstawa_duza` |
+| Taki sam czop Ø6,8 z PLA ma `3_ramie_klapa` (koło pośrednie osi 3) | policzyć nasadę na gęstej siatce | druk `3_ramie_klapa` |
+| Bezpieczne zakresy osi policzono bez płyty, kątowników i pasów | policzyć jeszcze raz po przymiarce | uruchomienie |
 | Do 2 śrub M4 napinacza osi 1 na bazie nie ma dostępu | w płycie są 2 szczeliny 10 na wylot (D23): dochodzi klucz i mieści się zwykły łeb M4, który wystaje 0,6 pod podstawę | płytę |
 | Limity osi w URDF nie chronią przed uderzeniem w ramię, bazę i LiDAR | wpisać zakresy z tabeli niżej do programu ruchu | uruchomienie |
 | Silniki w `urdf/arm.xacro` stoją obok miejsca z CAD-u: oś 3 o 40, oś 5 o 28, bark o 11 (ma być 102,2 pod J2) | poprawić razem z masami ze slicera | nic, zmienia tylko rozkład mas |
@@ -429,7 +484,7 @@ Nowe decyzje: od D24. „Propozycja” czeka na zespół, „wariant” jest tyl
 
 **Pomiary**
 - [ ] Baza: potwierdzić rozstaw kół 22,3 cm, zmierzyć środek masy na boki (dwie wagi) i napięcie baterii (ramię potrzebuje 24 V).
-- [ ] Korytko: długość i szerokość, grubość i wysokość długich ścianek, gdzie stykają się połówki, wolna wysokość pod płytą (nakrętki i śruby schodzą ok. 11, kątowniki 25), czym korytko trzyma się bazy i jak daleko jest od osi kół.
+- [ ] Baza przy mocowaniu: przymiarka z rozdziału 5 (otwory M3 i szczelina na nakrętki, drugi bok ramy, dystanse, miejsce E-STOP-u, gdzie zaczyna się niższy przód).
 - [ ] Przedramię na oryginale od osi łokcia do osi nadgarstka: 228,6 (praca) czy 234,6 (CAD). Karta naszego PLA: wytrzymałość w poprzek warstw i temperatura mięknięcia.
 - [ ] Próba barku: temperatura silnika i plastiku co 5 min, aż przestanie rosnąć (co najmniej 30 min); najniższy `IHOLD`, który trzyma 100 g na osiach 2–5.
 - [ ] Po zakupie: łożyska, kulki, pręt (6,96–7,00), kołnierz, długość wału przekładni (21,5 ± 1) i masa silnika barku. Po złożeniu: naciąg pasków (barku ok. 55–63 N na cięgno, rozdział 5).
@@ -453,7 +508,8 @@ $PY = "..\.venv\Scripts\python.exe"; $SRC = "<ścieżka do 6-axis-robot-arm\3d_m
 & $PY tools\mes_obciazenia.py $SRC         # siły do MES
 & $PY tools\mes_fem.py                     # MES, ok. 40 min, do 11 GB RAM; tabela na ekranie
 & $PY tools\analiza_przewracania.py        # przewracanie, kilka sekund; stałe na górze skryptu
-& $PY tools\plyta_bazy.py                  # płyta bazy (wstępnie): otwory, siły na kątowniki, ugięcie, ok. 1 min
+& $PY tools\plyta_bazy.py                  # płyta i pasy (wstępnie): otwory, siły, ugięcie, ok. 1,5 min
+& $PY tools\plyta_bazy.py --cad docs\img\mocowanie_bazy.png    # pasy, dystanse, przymiar, DXF i rysunek, kilka sekund
 ```
 
 - `fix_print.py` nie uruchomi się drugi raz na poprawionych plikach. Zawsze najpierw `build_scaled_cad.py`. STEP i STL bez zmian w geometrii mogą różnić się datą albo kolejnością trójkątów. Takich plików nie commitować.
