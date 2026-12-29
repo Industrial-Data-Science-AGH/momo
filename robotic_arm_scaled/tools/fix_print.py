@@ -117,7 +117,6 @@ CZOPY = {
     '3_ramie_klapa': 8.1,         # w 3_kolo_posrednie_54_27
     'tulejka_lozyska_607': 8.1,   # tulejka na śrubę
 }
-CZOP_OS1_R = 0.25       # mm, 1_podstawa_duza: nasada czopu; łożysko 607 ma fazkę min. 0,3, więc dalej siada na oporze
 
 # Zadanie 4. Bieżnie kulkowe ("lazy susan"): kulki 4 mm zamiast 5 mm.
 # U Pasia: jedna część ma rowek (torus R 2,7 + daszek 35° na dnie), druga kieszenie (kule R 2,7) w kołnierzykach,
@@ -192,6 +191,13 @@ KLAPA_KOLNIERZ = 2.0        # mm, wysokość = szerokość fazki 45° wokół wy
 # pierścień wewnętrzny łożyska), otwór idzie od opory w głąb stojaka. Za dnem zostaje 5,7 mm do tylnej ściany.
 # część -> (Ø czopa w oryginale, Ø otworu, głębokość otworu od opory)
 KOLEK_STALOWY = {'2_stojak_lewy': (8.2, 7.0, 12.0)}
+# To samo na osi 1 i pod kołem pośrednim osi 3 (RAMIE.md D24): czop z PLA miał w nasadzie zapas 0,9-1,4. Tu opora stoi
+# na cienkim lejku, więc pod nią dochodzi grubsza nasada. Kończy się KOLEK_NASADA_NIZEJ pod oporą, żeby łożysko
+# dotykało tylko opory Ø8,44 (pierścień wewnętrzny).
+# Otwory są na wylot: przy nieprzelotowym w klapie róg na dnie miał w MES zapas 2,6, na wylot jest ponad 5.
+KOLEK_W_NASADZIE = {'1_podstawa_duza': 11.0, '3_ramie_klapa': 23.0}     # mm kołka w części, od opory łożyska
+KOLEK_D, KOLEK_WYSTAJE = 7.0, 6.0       # mm: pręt h9 i otwór na wcisk albo klej; wystaje na szerokość łożyska
+KOLEK_NASADA_D, KOLEK_NASADA_NIZEJ = 16.0, 0.5
 # 4_na_wal_silnika: otwór na wał silnika osi 4 (Ø5,05, nieprzelotowy, 13,55 mm od czoła piasty) kończył się 21,3 mm
 # od kołnierza NEMA 14, a wał ma 24 mm (kolizja w cad/zlozenie_z_zakupami.step). Pogłębienie o 3,7 mm: dno 25,0 mm
 # od kołnierza = wał 24 + ok. 1 mm luzu. Ścianka bez zmian (piasta Ø12,66: 3,8 mm wokół otworu), za dnem zostaje
@@ -1313,6 +1319,18 @@ def otwor_na_kolek(shape, d_orig, d_otw, gleb):
     """Usuwa drukowany czop Ø d_orig·27/32 (od opory do wolnego końca, z zaokrągleniem końca) i wycina otwór
     nieprzelotowy Ø d_otw na głębokość gleb od opory, w osi czopu."""
     d_old = d_orig * base.SCALE
+    p, dirn, v1, v2 = czop_od_opory(shape, d_old)
+    # czop (z zaokrągleniem końca) wycięty pierścieniem do r_old + 0,3, od opory do 1 mm za koniec
+    shape = clean(cut(shape, [axis_ring(p, dirn, v1, v2 + 1.0, 0.0, d_old / 2 + 0.3)]))
+    # otwór: od 1 mm przed oporą (tam już pusto) do gleb w głąb
+    shape = one_solid(clean(cut(shape, [axis_ring(p, dirn, v1 - gleb, v1 + 1.0, 0.0, d_otw / 2)])))
+    o = along(p, dirn, v1)
+    return shape, (f'czop fi{d_old:.2f} x {v2 - v1:.2f} usunięty, otwór na stalowy kołek fi{d_otw:.1f} x '
+                   f'{gleb:.0f} mm od opory ({o.X():.2f}, {o.Y():.2f}, {o.Z():.2f})')
+
+
+def czop_od_opory(shape, d_old):
+    """Jedyny czop o średnicy d_old: (punkt osi, kierunek od opory do wolnego końca, s opory, s końca walca)."""
     found = []
     for f in faces(shape):
         a = BRepAdaptor_Surface(f)
@@ -1330,13 +1348,7 @@ def otwor_na_kolek(shape, d_orig, d_otw, gleb):
         raise RuntimeError('czop: nie da się ustalić, który koniec jest wolny')
     if free1:                     # oś od nasady w stronę wolnego końca
         dirn, v1, v2 = dirn.Reversed(), -v2, -v1
-    # czop (z zaokrągleniem końca) wycięty pierścieniem do r_old + 0,3, od opory do 1 mm za koniec
-    shape = clean(cut(shape, [axis_ring(p, dirn, v1, v2 + 1.0, 0.0, r_old + 0.3)]))
-    # otwór: od 1 mm przed oporą (tam już pusto) do gleb w głąb
-    shape = one_solid(clean(cut(shape, [axis_ring(p, dirn, v1 - gleb, v1 + 1.0, 0.0, d_otw / 2)])))
-    o = along(p, dirn, v1)
-    return shape, (f'czop fi{d_old:.2f} x {v2 - v1:.2f} usunięty, otwór na stalowy kołek fi{d_otw:.1f} x '
-                   f'{gleb:.0f} mm od opory ({o.X():.2f}, {o.Y():.2f}, {o.Z():.2f})')
+    return p, dirn, v1, v2
 
 
 def poglebienie(shape, d, extra):
@@ -2653,29 +2665,36 @@ def uszy_silnika(shape, name):
     return shape, note + f'; zakładki M3 grubsze o {ZAKLADKA_GRUBIEJ}, gniazdo łba fi{ZAKLADKA_GNIAZDO}'
 
 
-def nasada_czopu(shape, name, r):
-    """1_podstawa_duza: wklęsłe zaokrąglenie r między czopem łożyska osi 1 a jego oporą."""
-    r_cz = (LOZYSKO_607_d - LUZ_CZOPU) / 2
-    czopy = [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and not is_hole(f)
-             and abs(BRepAdaptor_Surface(f).Cylinder().Radius() - r_cz) < 1e-3]
-    f, = policz(name, czopy, 1, 'czop łożyska osi 1')
-    p, z0, d = BRepAdaptor_Surface(f).Cylinder().Axis().Location(), min(v.Z() for v in vertices(f)), gp_Dir(0, 0, 1)
-    o = gp_Pnt(p.X(), p.Y(), z0)
-    pas = cut(axis_ring(o, d, -0.05, r, r_cz - 0.3, r_cz + r),
-              [BRepPrimAPI_MakeTorus(gp_Ax2(gp_Pnt(p.X(), p.Y(), z0 + r), d), r_cz + r, r).Shape()])
-    return scal(dodaj(shape, name, [pas])), f'nasada czopu łożyska R{r}'
+def kolek_w_nasadzie(shape, name, w_czesci):
+    """Czop z PLA zastąpiony otworem na wylot na stalowy kołek i grubszą nasadą pod oporą (KOLEK_W_NASADZIE). Opora bez zmian."""
+    p, d, s, s_k = czop_od_opory(shape, LOZYSKO_607_d - LUZ_CZOPU)
+    # odległość od opory do tylnej płaskiej ściany części
+    tyl = s - min(gp_Vec(p, v).Dot(gp_Vec(d)) for f in faces(shape) for v in vertices(f))
+    if not -0.05 <= tyl - w_czesci <= 0.25:
+        raise RuntimeError(f'{name}: kołek {w_czesci} nie pasuje do otworu {tyl:.2f}')
+    shape = wytnij(shape, name, [axis_ring(p, d, s, s_k + 2.0, 0.0, KOLEK_D / 2 + 0.2)])
+    r, h, r1 = KOLEK_NASADA_D / 2, KOLEK_NASADA_NIZEJ, KOLEK_D / 2 + 0.5
+    # nasada z fazką 45° przy oporze; zaczyna się w płycie części, więc na wydruku nic nie wisi w powietrzu
+    stozek = BRepPrimAPI_MakeCone(gp_Ax2(along(p, d, s - h - 0.05), d), r1 + h, r1, h).Shape()
+    shape = scal(dodaj(shape, name, [fuse(axis_ring(p, d, s - tyl + 0.5, s - h, 0.0, r), stozek)]))
+    shape = scal(wytnij(shape, name, [axis_ring(p, d, s - tyl - 1.0, s + 1.0, 0.0, KOLEK_D / 2)]))
+    otw = konce_otworow(shape, KOLEK_D)
+    if len(otw) != 1 or abs(otw[0][0].Distance(otw[0][1]) - tyl) > 0.01:
+        raise RuntimeError(f'{name}: otwór na kołek nie ma długości {tyl:.2f}')
+    return shape, (f'czop z PLA zastąpiony kołkiem fi{KOLEK_D:.0f} x {w_czesci + KOLEK_WYSTAJE:.0f}: otwór {tyl:.2f} na wylot, '
+                   f'nasada fi{KOLEK_NASADA_D:.0f}')
 
 
 def zadanie9(parts):
-    """Uszy do przykręcenia ramienia do płyty bazy i nasada czopu osi 1."""
+    """Uszy do przykręcenia ramienia do płyty bazy i stalowe kołki pod łożyska osi 1 i koła pośredniego osi 3."""
     notes = {}
     for name, fun in (('1_podstawa_duza', uszy_podstawy), ('1_podstawa_silnik_dol', uszy_silnika)):
         parts[name], notes[name] = fun(parts[name], name)
         if not BRepCheck_Analyzer(parts[name]).IsValid():
             raise RuntimeError(f'{name}: niepoprawna bryła po {fun.__name__}')
-    name = '1_podstawa_duza'
-    parts[name], note = nasada_czopu(parts[name], name, CZOP_OS1_R)
-    notes[name] += '; ' + note
+    for name, w_czesci in KOLEK_W_NASADZIE.items():
+        parts[name], note = kolek_w_nasadzie(parts[name], name, w_czesci)
+        notes[name] = notes[name] + '; ' + note if name in notes else note
     return notes
 
 

@@ -13,6 +13,7 @@ Zęby GT2, łożyska 607, bieżnie i otwory na śruby też są poprawione. Pełn
 | `1_gora_podstawy_silnik`, `3_ramie_glowne`, `4_przejscie_lokiec`, `4_przedramie_silnik` | otwory na śruby M3 silnika NEMA 14: Ø3,4 |
 | `4_przejscie_lokiec`, `4_przedramie_silnik` | otwór na kołnierz silnika: Ø22,4 |
 | `4_na_wal_silnika` | otwór na wał 5 mm: Ø5,05 |
+| `1_podstawa_duza`, `2_stojak_lewy`, `3_ramie_klapa` | otwór Ø7,0 na stalowy kołek zamiast drukowanego czopu |
 
 Sprawdzone w CAD: rozstaw śrub wychodzi 26,16 mm (NEMA 14 ma 26 mm), a bryła silnika 35,2 mm nie koliduje z częścią, do której jest przykręcana. Kolizje i bezpieczne zakresy osi: [RAMIE.md](../RAMIE.md), rozdziały 8 i 9.
 

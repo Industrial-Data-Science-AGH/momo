@@ -332,7 +332,7 @@ def main():
                 ('lokiec', 'połowa obciążenia z łokcia (części łokcia, przedramię, dłoń, ładunek, pasek na osi 3): '
                            '2 otwory Ø4,73', cyl(4.73, [[29.3, -126.9, 346.9], [29.3, -100.3, 362.3]], 1.5),
                  'polowa_E', None),
-                ('posredni', 'połowa siły od pasków na kole pośrednim: otwór Ø3,38', cyl(3.38, [25.3, *POSREDNI[1:]]),
+                ('posredni', 'połowa siły od pasków na kole pośrednim: otwór wkładki Ø4,00', cyl(4.00, [25.3, *POSREDNI[1:]]),
                  'posredni', None),
                 ('silnik3', 'silnik osi 3 (ciężar + pasek stopnia 1): 4 otwory Ø3,4', cyl(3.40, SILNIK3_OS, 25),
                  'silnik3', None),
@@ -344,8 +344,8 @@ def main():
             loads=[
                 ('lokiec', 'połowa obciążenia z łokcia: 2 otwory Ø4,73',
                  cyl(4.73, [[-29.1, -126.9, 346.9], [-29.1, -100.3, 362.3]], 1.5), 'polowa_E', None),
-                ('posredni', 'połowa siły od pasków na kole pośrednim: czop Ø6,8', cyl(6.80, [-7.9, *POSREDNI[1:]]),
-                 'posredni', None),
+                ('posredni', 'połowa siły od pasków na kole pośrednim: otwór Ø7 stalowego kołka', cyl(7.0, [-22.0, *POSREDNI[1:]]),
+                 'posredni', [-7.5, *POSREDNI[1:]]),     # punkt siły: środek łożyska na kołku
             ]),
         '2_stojak_lewy': dict(
             opis='lewy stojak barku: stoi na płycie obrotowej (2 śruby M3), trzyma stalowy kołek łożyska J2',
@@ -379,8 +379,8 @@ def main():
                    lub(cyl(3.38, [[-52.6, -103.4, 387.4], [-66.1, -103.4, 387.4], [-52.6, -100.3, 400.6],
                                   [-66.1, -100.3, 400.6]]), pl(os_przedr, [-64.9, -103.9, 394.5], 2.0))),
             loads=[
-                ('J5', 'łożysko J5 po stronie silnika: otwór Ø3,38 + czoło występu pod tulejką',
-                 lub(cyl(3.38, [-70.7, J5[1], J5[2]]), pl([1, 0, 0], [-68.6, J5[1], J5[2]], 1.0, (40, 60))), 'J5s', None),
+                ('J5', 'łożysko J5 po stronie silnika: otwór wkładki Ø4,00 + czoło występu pod tulejką',
+                 lub(cyl(4.00, [-70.7, J5[1], J5[2]]), pl([1, 0, 0], [-68.6, J5[1], J5[2]], 1.0, (40, 60))), 'J5s', None),
                 ('klapa', 'klapa przedramienia (jej łożysko J5 + ciężar): 4 otwory wkładek Ø3,2', cyl(3.20), 'klapa5', None),
                 ('silnik5', 'silnik osi 5 (ciężar + pasek): 4 otwory Ø3,4 + otwór Ø22,4', lub(cyl(3.40, SILNIK5_OS, 21.0), cyl(22.4)),
                  'silnik5', None),
@@ -388,8 +388,8 @@ def main():
         '4_przedramie_klapa': dict(
             opis='klapa przedramienia: 4 śruby M2 do 4_przedramie_silnik, trzyma tulejkę łożyska J5',
             fixed=('4 otwory przelotowe Ø2,4', cyl(2.40)),
-            loads=[('J5', 'łożysko J5 po stronie klapy: otwór Ø3,38 + czoło występu',
-                    lub(cyl(3.38, [-47.9, J5[1], J5[2]]), pl([1, 0, 0], [-50.0, J5[1], J5[2]], 3.0, (40, 60))),
+            loads=[('J5', 'łożysko J5 po stronie klapy: otwór wkładki Ø4,00 + czoło występu',
+                    lub(cyl(4.00, [-47.9, J5[1], J5[2]]), pl([1, 0, 0], [-50.0, J5[1], J5[2]], 3.0, (40, 60))),
                     'J5k', None)]),
     }
 
@@ -456,7 +456,8 @@ def main():
                 cE = k.pkt(np.array([0.0, -113.6, 354.6]), 'arm_link2')
                 M = (moment(sily_E, cE) + C3) / 2
             elif rodzaj == 'posredni':
-                F, M = pas3_posredni / 2, np.zeros(3)
+                F = pas3_posredni / 2
+                M = np.zeros(3) if extra is None else np.cross(k.pkt(np.array(extra), 'arm_link2') - cw, F)
             elif rodzaj == 'silnik3':
                 F = suma(silnik3) + pas3_silnik
                 M = moment(silnik3, cw) + np.cross(m3w - cw, pas3_silnik) + tau_m3

@@ -240,7 +240,7 @@ def main():
     # 2a. zęby GT2 27 koła pośredniego (wieniec 27: z 13,5-26,2; z kołnierzem 54 pod spodem i korpusem Ø25,3 nad)
     write(out, 'probka_gt2_27', gear_sample(rd('3_kolo_posrednie_54_27'), 27, 120, 12.5, 28.0, dr_in=3.0))
 
-    # 3. gniazdo 607: pierścień wokół gniazda w 5_zebatka_54 (oś Z), dolne 8 mm; + czop 6,8 z 1_podstawa_duza
+    # 3. gniazdo 607: pierścień wokół gniazda w 5_zebatka_54 (oś Z), dolne 8 mm; + nasada z otworem na kołek z 1_podstawa_duza
     g = rd('5_zebatka_54')
     r_seat = f.GNIAZDO_607_SR / 2
     z0, _ = z_range(g)
@@ -248,26 +248,9 @@ def main():
                             z0 + f.GNIAZDO_607_GLEB + 2.0, 360))
     write(out, 'probka_gniazdo_607', seat)
     p = rd('1_podstawa_duza')
-    pin = None
-    for fa in f.faces(p):
-        a = f.BRepAdaptor_Surface(fa)
-        if a.GetType() == f.GeomAbs_Cylinder and not f.is_hole(fa) and \
-                abs(2 * a.Cylinder().Radius() - (f.LOZYSKO_607_d - f.LUZ_CZOPU)) < 0.01:
-            ax = a.Cylinder().Axis()
-            ts = [gp_Vec(ax.Location(), v).Dot(gp_Vec(ax.Direction())) for v in f.vertices(fa)]
-            pin = (ax, min(ts), max(ts))
-            break
-    if pin is None:
-        raise RuntimeError('nie znaleziono czopa 6,8 w 1_podstawa_duza')
-    ax, t0, t1 = pin
-    # czop + 3 mm podstawy pod nim (krążek R 10)
-    O = ax.Location()
-    U = gp_Dir(gp_Vec(ax.Direction()).Crossed(gp_Vec(1, 0, 0) if abs(ax.Direction().X()) < 0.9
-                                                else gp_Vec(0, 1, 0)))
-    # kierunek „w stronę materiału”: koniec czopa, który nie jest wolny
-    lo_inside = f.inside(p, f.along(O, ax.Direction(), t0 - 1.0, U, 5.0))
-    s0, s1 = (t0 - 3.0, t1 + 0.1) if lo_inside else (t0 - 0.1, t1 + 3.0)
-    write(out, 'probka_czop_607', common(p, sector(O, ax.Direction(), U, 0.0, 10.0, s0, s1, 360)))
+    # miejsce na stalowy kołek: cała wysokość nasady (R 10 od osi J1), otwór na wylot
+    opora = max(q.Z() for o in f.konce_otworow(p, f.KOLEK_D) for q in o)
+    write(out, 'probka_czop_607', common(p, sector(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1), gp_Dir(1, 0, 0), 0.0, 10.0, -1.0, opora + 1.0, 360)))
 
     # 4. bieżnia: 4_przejscie_przedramie (kieszenie w kołnierzykach + rowek) i 4_na_wal_silnika (rowek)
     for name, deg in (('4_przejscie_przedramie', 100), ('4_na_wal_silnika', 100)):

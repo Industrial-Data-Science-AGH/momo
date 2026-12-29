@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_scaled_cad as base  # noqa: E402
 import fix_print as fp  # noqa: E402
+import plyta_bazy  # noqa: E402
 
 from OCP.Bnd import Bnd_Box  # noqa: E402
 from OCP.BRep import BRep_Builder  # noqa: E402
@@ -63,6 +64,9 @@ KOLORY = {
     'lozysko': (0.10, 0.40, 0.95),      # łożyska 607: niebieski
     'kolo': (1.00, 0.85, 0.00),         # koła pasowe GT2: żółty
     'kolek': (0.27, 0.35, 0.50),        # stalowy kołek Ø7: ciemnoniebieski / stalowy
+    'plyta': (0.85, 0.70, 0.45),        # płyta bazy (wstępna): drewno
+    'katownik': (0.45, 0.48, 0.50),     # kątowniki płyty: stal
+    'pas': (0.15, 0.60, 0.35),          # pasy i dystanse z cad/mocowanie_bazy: zielony
     'kolizja': (1.00, 0.08, 0.58),      # kolizje: jaskrawy róż
 }
 
@@ -93,7 +97,8 @@ LOZ = (fp.LOZYSKO_607_D, fp.LOZYSKO_607_d, fp.LOZYSKO_607_B)
 GT2_KOLA = {16: (9.68, 13.0, 13.0, 5.0), 20: (12.22, 16.0, 16.0, 8.0)}
 GT2_ZEBY, GT2_KOLNIERZ, GT2_PIASTA = 7.0, 1.0, 7.0
 LUZ_OTWORU = 0.02          # otwór koła / pierścienia większy od wału, żeby ściany się nie pokrywały
-KOLEK = (6.98, 18.0, 12.0)  # stalowy kołek: Ø (7 h9), długość, w tym w stojaku (RAMIE.md D2, wariant b)
+KOLEK_FI = 6.98            # stalowe kołki: pręt Ø7 h9 (RAMIE.md D2 i D24)
+PLYTA_BAZY = 'sklejka 10'  # materiał płyty z plyta_bazy.MATERIALY; None = złożenie bez płyty, kątowników i pasów
 PROG_KOLIZJI = 0.5          # mm3: mniejsze wspólne objętości to styk ścian / zaokrąglenia liczb
 # Pary, które nachodzą na siebie z założenia (nie są kolizją do poprawiania)
 # (do 19.12 wieczorem: kołek x 2_stojak_lewy, bo otworu na kołek jeszcze nie było; teraz pusto)
@@ -229,7 +234,7 @@ def gniazda(sk):
 
 
 def czolo_oporu(sk, p, d, s_lozyska):
-    """Czoło występu Ø8,44 (opór tulejki / czopa) na osi (p, d), najbliżej łożyska: s wzdłuż osi."""
+    """Czoło występu Ø8,44 (opór tulejki / kołka) na osi (p, d), najbliżej łożyska: s wzdłuż osi."""
     best = None
     for w in walce(sk.w_zlozeniu, 10.0 * S, otwor=False):
         if na_osi(p, d, w[0], w[1]):
@@ -300,9 +305,12 @@ def bryla_kola(zeby):
     return fp.clean(fp.cut(s, [walec(otw / 2 + LUZ_OTWORU, -h - k - 1, h + k + p + 1)]))
 
 
-def bryla_kolka():
-    """Początek: koniec w stojaku, +Z: w stronę łożyska."""
-    return walec(KOLEK[0] / 2, 0.0, KOLEK[1])
+def kolek(nazwa, p, d, s_oporu, kier, w_czesci, opis):
+    """Stalowy kołek na osi (p, d): w_czesci w głąb od opory i KOLEK_WYSTAJE w stronę łożyska (kier = ±1 wzdłuż d)."""
+    dz = tuple(kier * q for q in d)
+    dl = w_czesci + fp.KOLEK_WYSTAJE
+    return Skladnik(nazwa, 'kolek', walec(KOLEK_FI / 2, 0.0, dl), umiesc(pkt(p, d, s_oporu - kier * w_czesci), dz, prostopadly(dz)),
+                    f'pręt Ø7 h9 × {dl:.0f}, {w_czesci:.0f} mm w {opis}')
 
 
 def mocowanie_silnika(sk, d_pilot, cel):
@@ -389,16 +397,16 @@ def zbuduj():
         if len(g) != len(nazwy):
             raise RuntimeError(f'{name}: {len(g)} gniazd 607 zamiast {len(nazwy)}')
         loz += [(n,) + x for n, x in zip(nazwy, g)]
-    # oś 1: gniazdo jest głębsze od łożyska z oporem (fp.GNIAZDO_607_GLEBIEJ), więc łożysko leży na oporze czopu,
+    # oś 1: gniazdo jest głębsze od łożyska z oporem (fp.GNIAZDO_607_GLEBIEJ), więc łożysko leży na oporze w podstawie,
     # a nie na dnie gniazda
     n1, p1, d1, s1, wyj1 = loz[0]
     s_op1 = czolo_oporu(druk['1_podstawa_duza'], p1, d1, s1 + wyj1 * LOZ[2])
     luz_dna = wyj1 * (s_op1 - s1) - LOZ[2]
     if not 0 < luz_dna < 1.0:
-        raise RuntimeError(f'oś 1: między łożyskiem na oporze czopu a dnem gniazda {luz_dna:.2f} mm')
+        raise RuntimeError(f'oś 1: między łożyskiem na oporze a dnem gniazda {luz_dna:.2f} mm')
     loz[0] = (n1, p1, d1, s_op1 - wyj1 * LOZ[2], wyj1)
 
-    # --- koło pośrednie osi 3 między oporami w 3_ramie_glowne (tulejka) i 3_ramie_klapa (czop) ---
+    # --- koło pośrednie osi 3 między oporami w 3_ramie_glowne (tulejka) i 3_ramie_klapa (kołek) ---
     glowne, klapa = druk['3_ramie_glowne'], druk['3_ramie_klapa']
     j2, j3 = fp.os_kola('2_zebatka_108'), fp.os_kola('3_zebatka_54')    # koło leży na prostej J3-J2 (fp.zadanie7)
     k = fp.ROZSTAW_OS3_ST2 / math.dist((j3.Y(), j3.Z()), (j2.Y(), j2.Z()))
@@ -409,7 +417,7 @@ def zbuduj():
         raise RuntimeError('3_ramie_glowne: nie znaleziono otworu wkładki M2,5 na osi koła pośredniego')
     p_pos, d_pos = oto[0][0], (1.0, 0.0, 0.0)
     s_g = czolo_oporu(glowne, p_pos, d_pos, -1e3)   # czoło występu od strony koła (mniejsze x)
-    s_k = czolo_oporu(klapa, p_pos, d_pos, 1e3)     # czoło czopu klapy od strony koła (większe x)
+    s_k = czolo_oporu(klapa, p_pos, d_pos, 1e3)     # opora kołka w klapie od strony koła (większe x)
     fc, body = fp.NOWE['3_kolo_posrednie_54_27']
     kp_lok = fp.read_step(os.path.join(PKG, 'cad/step/3_kolo_posrednie_54_27.step'))
     szer = fp.bbox(kp_lok)[2]
@@ -461,7 +469,7 @@ def zbuduj():
         dz = tuple(wyj * q for q in d)
         zakupy.append(Skladnik(f'ZAKUP_lozysko_607_{n}', 'lozysko', bryla_lozyska(),
                                umiesc(pkt(p, d, s_dna), dz, prostopadly(dz)),
-                               '607ZZ 7 × 19 × 6, ' + ('na oporze czopu 1_podstawa_duza' if n == 'os1' else 'od dna gniazda')))
+                               '607ZZ 7 × 19 × 6, ' + ('na oporze w 1_podstawa_duza' if n == 'os1' else 'od dna gniazda')))
 
     # --- silniki NEMA 14 i koła 16 zębów ---
     pasma = {n: fp.pasmo_zebow(n) for n in fp.KOLA_GT2}
@@ -519,13 +527,13 @@ def zbuduj():
                  zakupy[-1].nazwa))
 
     # --- stalowy kołek Ø7 w otworze Ø7 × 12 w 2_stojak_lewy (RAMIE.md D2, wariant b) ---
-    p, d, s_dna, wyj = lozd['os2_lewe']
-    s_konca = s_dna   # koniec kołka równo z wewnętrznym czołem łożyska
-    dz = tuple(-wyj * q for q in d)          # od stojaka w stronę łożyska
-    o = pkt(p, d, s_konca - (-wyj) * KOLEK[1])
-    zakupy.append(Skladnik('ZAKUP_kolek_stalowy_fi7_os2', 'kolek', bryla_kolka(),
-                           umiesc(o, dz, prostopadly(dz)),
-                           f'pręt Ø7 h9 × {KOLEK[1]:.0f}, {KOLEK[2]:.0f} mm w stojaku (RAMIE.md D2, wariant b)'))
+    p, d, s_dna, wyj = lozd['os2_lewe']      # koniec kołka równo z wewnętrznym czołem łożyska
+    zakupy.append(kolek('ZAKUP_kolek_stalowy_fi7_os2', p, d, s_dna + wyj * fp.KOLEK_WYSTAJE, -wyj, fp.KOLEK_STALOWY['2_stojak_lewy'][2],
+                        '2_stojak_lewy (RAMIE.md D2)'))
+    # --- kołki w 1_podstawa_duza (na wylot, od spodu trzyma je płyta bazy) i w 3_ramie_klapa (RAMIE.md D24) ---
+    zakupy.append(kolek('ZAKUP_kolek_stalowy_fi7_os1', p1, d1, s_op1, -wyj1, fp.KOLEK_W_NASADZIE['1_podstawa_duza'], '1_podstawa_duza (RAMIE.md D24)'))
+    zakupy.append(kolek('ZAKUP_kolek_stalowy_fi7_kolo_posrednie', p_pos, d_pos, s_k, 1.0, fp.KOLEK_W_NASADZIE['3_ramie_klapa'],
+                        '3_ramie_klapa (RAMIE.md D24)'))
 
     # --- koła pasowe: piasta w stronę silnika, a jeśli tam koliduje, odwrotnie ---
     for nazwa, zeby, o, dz, s, silnik in kola:
@@ -542,6 +550,11 @@ def zbuduj():
         k.opis += ('; luz do najbliższej części poza własnym silnikiem '
                    + (f'{lz[0]:.2f} mm ({lz[1]})' if lz[1] != '-' else '> 5 mm'))
         zakupy.append(k)
+
+    # --- płyta bazy, kątowniki, pasy i dystanse (D23, WSTĘPNE: wymiary bazy ze zdjęć) ---
+    if PLYTA_BAZY:
+        spod = min(druk[n].bbox.CornerMin().Z() for n in ('1_podstawa_duza', '1_podstawa_silnik_dol'))
+        zakupy += [Skladnik(*x) for x in plyta_bazy.do_zlozenia(PLYTA_BAZY, spod)]
     return sk + zakupy
 
 
@@ -664,7 +677,8 @@ def wczytaj(path):
 # ---------------------------------------------------------------------------
 LEGENDA = [('części drukowane (DRUK_)', 'druk'), ('NEMA 14', 'nema14'),
            ('silnik barku z przekładnią (PRZYBLIŻENIE)', 'bark'), ('łożyska 607', 'lozysko'),
-           ('koła pasowe GT2 16/20 z.', 'kolo'), ('stalowy kołek Ø7', 'kolek'),
+           ('koła pasowe GT2 16/20 z.', 'kolo'), ('stalowe kołki Ø7', 'kolek'), ('płyta bazy (wstępna)', 'plyta'), ('kątowniki', 'katownik'),
+           ('pasy i dystanse', 'pas'),
            ('kolizje', 'kolizja')]
 
 

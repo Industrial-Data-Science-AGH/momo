@@ -448,6 +448,64 @@ def szablon_rogu():
     return fp.one_solid(fp.cut(s, tn))
 
 
+def plyta_3d(t):
+    """The plate with all holes, bottom at z = 0 (frame of this script). Countersinks from below, like in the DXF."""
+    s = pudlo(PLYTA_X[0], PLYTA_X[1], -PLYTA_SZER / 2, PLYTA_SZER / 2, 0, t)
+    r, kat = SZCZELINA_NAPINACZA / 2, [(x, zn * KATOWNIK_Y) for x, zn in UKLADY['4 pasy w rzędach']]
+    tn = [otwor_z(x, y, OTWOR_M4) for x, y in sruby_ramienia() + kat] + [otwor_z(*przepust(), PRZEPUST[0])]
+    tn += [fp.BRepPrimAPI_MakeCone(fp.gp_Ax2(fp.gp_Pnt(x, y, 0), fp.gp_Dir(0, 0, 1)), 4.5, 2.0, 2.5).Shape() for x, y in kat]
+    for a, b in szczeliny():
+        k = np.subtract(b, a) / math.dist(a, b)
+        n = np.array([-k[1], k[0]]) * r
+        pas = fp.graniastoslup([(tuple(p), tuple(q)) for p, q in ((a - n, b - n), (b - n, b + n), (b + n, a + n), (a + n, a - n))], -1, t + 1)
+        tn += [fp.fuse(fp.fuse(pas, otwor_z(*a, 2 * r, -1, t + 1)), otwor_z(*b, 2 * r, -1, t + 1))]
+    return fp.one_solid(fp.cut(s, tn))
+
+
+def katownik_3d():
+    """Steel angle: x along the plate edge, y = distance in from the edge, z up."""
+    leg, g, b = KATOWNIK
+    s = fp.fuse(pudlo(-b / 2, b / 2, 0, leg, 0, g), pudlo(-b / 2, b / 2, 0, g, 0, leg))
+    os_y, y0 = fp.gp_Dir(0, 1, 0), PLYTA_SZER / 2 - KATOWNIK_Y
+    tn = [fp.walec_osi(fp.gp_Pnt(0, 0, z), os_y, -1, g + 1, OTWOR_M4 / 2) for z in KATOWNIK_M4]
+    sz = pudlo(-REG_WZDLUZ, REG_WZDLUZ, y0 - OTWOR_M4 / 2, y0 + OTWOR_M4 / 2, -1, g + 1)
+    tn += [fp.fuse(fp.fuse(sz, otwor_z(-REG_WZDLUZ, y0, OTWOR_M4, -1, g + 1)), otwor_z(REG_WZDLUZ, y0, OTWOR_M4, -1, g + 1))]
+    return fp.one_solid(fp.clean(fp.cut(s, tn)))
+
+
+def do_zlozenia(material, z_podstawy):
+    """Plate, brackets, straps and spacers for the arm assembly: (name, kind, solid, placement, description).
+
+    z_podstawy: bottom of the arm base in the assembly, the plate touches it from below."""
+    t = MATERIALY[material][0]
+
+    def tr(p, x, z):        # placement from a point and the directions of local x and z, all in the plate frame
+        def d(v):
+            return fp.gp_Dir(-v[1], v[0], v[2])
+        q = fp.gp_Trsf()
+        q.SetDisplacement(fp.gp_Ax3(), fp.gp_Ax3(fp.gp_Pnt(RAMIE_Y - p[1], p[0] - RAMIE_X, p[2] - t + z_podstawy), d(z), d(x)))
+        return q
+    stos, reszta = [], SZPARA                       # spacers for the nominal gap, thickest first
+    for g in sorted((g for g, n in DYSTANSE.items() for _ in range(n)), reverse=True):
+        if g <= reszta + 1e-6:
+            stos.append(g)
+            reszta -= g
+    if reszta > 1e-6:
+        raise RuntimeError(f'dystanse nie wypełniają szpary {SZPARA}')
+    out = [('ZAKUP_plyta_bazy_WSTEPNA', 'plyta', plyta_3d(t), tr((0, 0, 0), (1, 0, 0), (0, 0, 1)),
+            f'{material}, {PLYTA_X[1] - PLYTA_X[0]:.0f} x {PLYTA_SZER:.0f}, wymiary bazy ze zdjęć (D23)')]
+    for x, zn in UKLADY['4 pasy w rzędach']:
+        n = ('przod' if x > 0 else 'tyl') + ('_lewy' if zn > 0 else '_prawy')
+        wz, bok = (-zn, 0, 0), (0, zn, 0)
+        out.append((f'ZAKUP_katownik_{n}', 'katownik', katownik_3d(), tr((x, zn * Y_PASA, t), wz, (0, 0, 1)), 'kątownik 25 x 25 x 2, szerokość 30'))
+        out.append((f'DRUK_pas_{n}', 'pas', pas_plaski(PAS_GRUB)[0], tr((x, zn * Y_PASA, 0), wz, bok), 'pas 12 x 3 (cad/mocowanie_bazy)'))
+        y = Y_RAMY
+        for i, g in enumerate(stos, 1):
+            out.append((f'DRUK_dystans_{g:.0f}_{n}_{i}', 'pas', dystans(g), tr((x, zn * y, float(np.mean(Z_M3))), wz, bok), f'dystans {g:.0f}'))
+            y += g
+    return out
+
+
 def dxf(plik):
     """Plate outline and holes, DXF R12, mm. Layers: CIECIE (cut), POGLEBIENIE (countersink), OPIS (text)."""
     e = []
