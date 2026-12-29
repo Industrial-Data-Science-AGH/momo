@@ -7,14 +7,14 @@ Uzasadnienie skali: [docs/propozycja.pdf](docs/propozycja.pdf). Kroki projektu: 
 - Jest 31 części: 22 poprawione, 4 dobre po samym skalowaniu, 5 do przerysowania (rozdział 2).
   Bez poprawek: `1_gora_podstawy_nakladka`, `2_stojak_prawy_silnik`, `4_przejscie_nakladka`, `6_palec_bierny`.
 - Materiał: PLA. **Najpierw próbki (rozdział 3), potem całe ramię.**
-- MES dla mas ze slicera: 8 policzonych części nośnych ma wymagany zapas 3, najmniejszy 3,5 (rozdział 5). Kontroli w Inventorze jeszcze nie było.
+- MES dla mas ze slicera, 100 g: wymagany zapas 3 mają wszystkie policzone części oprócz czterech: `4_przedramie_silnik` 2,6, `4_przedramie_klapa` 2,7, `3_ramie_glowne` 2,8 i `3_lokiec_silnik` 2,9. Przy 130 g z osprzętem mają 2,4–2,5 (rozdział 5). Zapas 2,3–3 jest przyjęty, sprawdza go próba obciążenia. Kontroli w Inventorze jeszcze nie było.
 - Najsłabsze są napędy: łokieć nie ma zapasu przy 100 g (D22), a pasek barku czeka na próbę (D19). Wał barku wystarcza: producent potwierdził 300 N (rozdział 6).
 - Baza z ramieniem nie przewróci się przy hamowaniu bokiem do 1 m/s²: jest cięższa, niż potrzeba (rozdział 5).
 
 **Jeszcze nie drukować:**
 - **`1_gora_obrotowa` z `cad/step/` nie drukować**: zastępuje ją płyta z 4 wkładkami (D18). Nowy uchwyt barku: szerokość paska już go nie blokuje (D19), a wymiary silnika producent potwierdził (rozdział 6). Przed drukiem zostały: kontrola w Inventorze i przeniesienie obu części do `cad/step/` (rozdział 8).
 - `2_trzymacz_silnika`, `6_trzymacz_serwa`, `6_chwytak_sciana`, `6_palec_serwo`, `6_chwytak_nakladka`: do przerysowania (rozdział 2).
-- `1_podstawa_duza`, `1_podstawa_silnik_dol`, `1_zebatka_108`, `4_przedramie_klapa` i części ramienia oraz łokcia z kolumny „Co blokuje” w rozdziale 8 (`3_ramie_glowne`, `3_lokiec_silnik`, `3_lokiec_lacznik`, `4_przejscie_lokiec`, `4_na_wal_silnika`): najpierw sprawy z rozdziału 8.
+- `1_podstawa_duza`, `1_podstawa_silnik_dol`: najpierw mocowanie do bazy (rozdział 8).
 
 ## 2. Części
 Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są stałymi na górze `tools/fix_print.py`.
@@ -31,7 +31,7 @@ Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są sta
 | `4_przedramie_klapa` | płyta przy łożysku J5 grubsza o 2,6 i kołnierz 45° × 2 (D3) |
 | `1_gora_podstawy_silnik`, `3_ramie_glowne`, `4_przejscie_lokiec`, `4_przedramie_silnik` | otwory M3 silnika NEMA 14 Ø3,40; w dwóch ostatnich otwór na czop silnika Ø22,4 |
 | `1_podstawa_silnik_dol`, `2_laczenie_stojakow`, `3_ramie_glowne`, `4_przedramie_silnik` | kanały nakrętek M4 7,20 (N7) |
-| `3_ramie_glowne`, `3_lokiec_silnik`, `4_przedramie_klapa` | gniazda łbów M2 Ø4,20 i przeloty Ø2,40 (N7) |
+| `3_ramie_glowne`, `3_lokiec_silnik`, `4_przedramie_klapa` | gniazda łbów M2 Ø4,20 i przeloty Ø2,40 (N7), w klapie płaskie gniazdo przy wszystkich 4 śrubach |
 | `3_lokiec_lacznik`, `3_ramie_klapa`, `4_przedramie_silnik` | otwory pod wkładki M2 Ø3,20 (N6) |
 | 10 części z bieżniami (opis niżej) | rowki i kieszenie pod kulki 4 mm (N4) |
 
@@ -39,7 +39,7 @@ Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są sta
 Jedna część ma rowek, druga kieszenie. Promień rowka i kieszeni 2,20 (kulka 2,0 + luz 0,2).
 - Oś 1: `1_gora_obrotowa` (80 kieszeni) na rowku `1_gora_podstawy_nie_obrotowa`; `1_gora_podstawy_nie_obrotowa` (50) na rowku `1_zebatka_108`.
 - Łokieć: `3_lokiec_lacznik` (25) na rowku `3_zebatka_54`; `4_przejscie_lokiec` (20) na rowku `3_lokiec_lacznik`.
-- Oś 4: `4_przejscie_przedramie` (15) na rowku `4_na_wal_silnika`; `4_przedramie_silnik` (11) i `4_przedramie_klapa` (5) na rowku `4_przejscie_przedramie`.
+- Oś 4: `4_przejscie_przedramie` (15) na rowku `4_na_wal_silnika`; `4_przedramie_silnik` (11) na rowku `4_przejscie_przedramie`. Klapa nie ma kieszeni, bo zamyka się z boku i kulek nie dało się włożyć. 11 kulek leży na łuku 225°, więc trzymają oś przy każdym jej obrocie.
 - Najcieńsza ścianka między kieszeniami to 1,23 w `1_gora_obrotowa`. W złożeniu części stykają się czołami, w rzeczywistości kulki trzymają je w odstępie ok. 0,27 pod ciężarem (najwyżej 0,675).
 
 ### Do przerysowania
@@ -118,10 +118,10 @@ Pliki: `cad/test/` (12 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | M4×20 | napinacze osi 2, 3 i 5 (8), na każdej śrubie 2 nakrętki ISO 4032 |
 | M4×16 niski łeb | napinacz osi 1 w `1_podstawa_silnik_dol` (2), na każdej śrubie 2 niskie nakrętki ISO 4035 |
 
-- M2×16 wchodzi we wkładkę na 2,8 (łokieć) i 3,0 (ramię). M2×18 w łokciu dobija do dna.
+- M2×16 wchodzi na 2,8 (łokieć) i 3,0 (ramię). W łokciu wkładka jest spiłowana do 2,5 i śruba łapie ją na całej długości. M2×18 w łokciu dobija do dna.
 - M2,5×12 wchodzi w otwór na 4,22, czyli przechodzi przez całą wkładkę (4,0) i kończy się równo z dnem. Gdy kulki trzymają części w odstępie (2 × ok. 0,27), wchodzi na ok. 3,7. Śruba dłuższa niż 12 oparłaby się o dno i nie docisnęła.
 - **Napinacz, od łba:** ścianka, nakrętka 1, pierścień 4 × 5 × 0,5, 2 łożyska 684 ZZ, pierścień, nakrętka 2. Pierścień dotyka tylko pierścienia wewnętrznego łożyska.
-- Oś 1: M4×16 z dwiema niskimi nakrętkami wystaje 0,07 za drugą, która trzyma na całej wysokości (ok. 3 zwoje). Zapas: M4×20 z niskim łbem skrócona do 18 ma do `1_gora_podstawy_nakladka` 0,8 luzu. Musi mieć gwint do samego łba (np. ISO 14580): DIN 7984 M4×20 może mieć ok. 6 bez gwintu, a pierwsza nakrętka siedzi już 2,5 od łba.
+- Oś 1: M4×16 z dwiema niskimi nakrętkami wystaje 0,07 za drugą, która trzyma na całej wysokości (ok. 3 zwoje).
 
 ### Ile kupić (z zapasem)
 | Część | Potrzeba | Kupić | Wymagania |
@@ -140,14 +140,14 @@ Pliki: `cad/test/` (12 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | wkładka M2,5 | 17 (+5 do sprawdzenia) | 20 (+6) | Ø zewn. 4,6, długość 4,0, zalecany otwór 4,0 (w częściach Ø4,00; w 5 do sprawdzenia nadal Ø3,38) |
 | wkładka M2 | 10 (+6 chwytak) | 11 (+7) | Ø zewn. ≤ 3,6, długość ≤ 3,0, zalecany otwór 3,2 |
 | łożysko 607ZZ (7 × 19 × 6) | 8 | 10 | osłony ZZ lub 2RS |
-| kulka stalowa 4,000 ± 0,01 | 206 | 300 | stal łożyskowa albo nierdzewna, klasa G100 lub lepsza |
+| kulka stalowa 4,000 ± 0,01 | 201 | 300 | stal łożyskowa albo nierdzewna, klasa G100 lub lepsza |
 
 - Wkładki najpierw sprawdzić na próbce 8, potem kupić komplet. Karta wkładki musi podawać zalecany otwór. Wymiary M2,5 są z [karty CNC Kitchen](https://3djake.com/cnc-kitchen/threaded-inserts-m25-standard).
 - 4 wkładki M3 do sprawdzenia na oryginale: 2 osie, na których `3_zebatka_54` i `4_przejscie_lokiec` mają otwory pod wkładkę z obu stron.
 - 5 wkładek M2,5 do sprawdzenia: `1_gora_podstawy_nakladka` (2), `3_lokiec_lacznik` (2) i `2_zebatka_108` (1). W złożeniu nic do tych otworów nie jest przykręcone; obie pary mają rozstaw ok. 27, więc może to miejsca na krańcówki.
 - Bez wkładek, mimo podobnej średnicy: 4 otwory Ø3,38 w `4_przedramie_silnik`, 2 otwory Ø3,71 w `4_przejscie_lokiec` i 2 otwory Ø3,54 w `6_trzymacz_serwa`. To przeloty na śruby M2,5×12, M3×14 i M2,5×6.
 - Ścianki przy wkładkach M2 (przyjęte 29.12.2026):
-  - `3_lokiec_lacznik`: 1,32 do głębokości 2,48, niżej 0,51. Wkładka o długości 3,0 siedzi więc ostatnimi 0,52 w cienkiej ściance.
+  - `3_lokiec_lacznik`: 1,32 do głębokości 2,48, niżej 0,51. **2 wkładki spiłować z 3,0 do 2,5** i wtopić równo z powierzchnią: kończą się wtedy przed cienką ścianką.
   - `4_przedramie_silnik`: górne 1,14, dolne 0,51 do kieszeni kulek (sprawdza próbka 13).
 - Do kupienia też: gęsty smar do kulek (kieszenie ich nie trzymają).
 - Łożyska 607: `1_zebatka_108` (1) na czopie `1_podstawa_duza`; `2_zebatka_108` (2) na stalowym kołku i tulejce; `3_zebatka_54` (1) na tulejce; `5_zebatka_54` (2) na dwóch tulejkach; `3_kolo_posrednie_54_27` (2) na czopie `3_ramie_klapa` i tulejce.
@@ -169,7 +169,7 @@ Kulki zawsze na gęstym smarze. Chwytak dopiero po przerysowaniu.
 7. Połówka `3_ramie_klapa`: `3_lokiec_lacznik` i 25 kulek. Złożyć połówki, przykręcić ramię do `2_zebatka_108`.
 8. Silnik 4 do `4_przejscie_lokiec` (później nie ma dostępu), 20 kulek, 2 × M3×14 od środka.
 9. `4_na_wal_silnika`, 15 kulek, `4_przejscie_przedramie`, `4_przedramie_silnik` z 11 kulkami, 4 × M2,5×12 od środka.
-10. Silnik 5, pasek z napinaczem, `5_zebatka_54`, klapa (jej 5 kulek: rozdział 8), `4_przejscie_nakladka`.
+10. Silnik 5, pasek z napinaczem, `5_zebatka_54`, klapa (bez kulek), `4_przejscie_nakladka`.
 
 Trudno rozebrać: oś 1 po zdjęciu barku, pasek barku po zdjęciu stojaka, paski osi 3 po rozpołowieniu ramienia.
 
@@ -182,27 +182,30 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 
 | Część | Naprężenie [MPa] | Ugięcie [mm] | Zapas | Zapas, 130 g i osprzęt |
 |---|---|---|---|---|
-| `3_lokiec_silnik`, koniec żebra na podłodze | 15,78 | 0,11 | **1,6, za mało** | 1,4 |
-| `3_lokiec_silnik`, słupek pod 607 | 6,96 | 0,11 | 3,6 | 3,2 |
+| `3_lokiec_silnik`, żebro przy słupku 607 | 8,69 | 0,03 | 2,9 | 2,5 |
 | `4_przedramie_silnik` | 9,57 | 0,44 | 2,6 | 2,4 |
 | `4_przedramie_klapa` | 9,39 | 0,09 | 2,7 | 2,5 |
 | `3_ramie_glowne` | 8,97 | 0,52 | 2,8 | 2,4 |
 | uchwyt silnika barku AB (D18) | 5,37 | 0,13 | 4,7 | 4,2 |
 | płyta AB z 4 wkładkami (D18) | 4,94 | 0,04 | 5,1 | 4,4 |
 | `2_stojak_prawy_silnik` | 3,22 | 0,31 | 7,8, **wynik niepewny** | 6,7, niepewny |
+| `4_na_wal_silnika` | 1,98 | 0,04 | 12 | 11 |
+| `4_przejscie_lokiec`, śruby dokręcone | 1,51 | 0,04 | 16 | 13 |
+| `3_lokiec_lacznik` | 1,50 | 0,01 | 16 | 14 |
 | `3_ramie_klapa` | 3,19 | 0,17 | 7,8 | 6,8 |
 | `2_stojak_lewy` | 1,33 | 0,17 | 18,8 | 16 |
 
-- Pierwsze 5 wierszy policzono 29.12.2026 po zaokrągleniu rogów, na siatce zagęszczonej w rogach do 0,08–0,12. Pozostałe są na siatce rzadszej, więc nie porównywać ich wprost.
-- Zmiana przy 130 g (zapas przed → po): róg szczeliny na ucho w `4_przedramie_silnik` 1,1 → 2,5, stopień pod łbami osi 4 1,6 → 3,8, koniec żebra w `4_przedramie_klapa` 1,8 → 2,5, róg u góry `3_ramie_glowne` 1,9 → 2,6, słupek w `3_lokiec_silnik` 2,7 → 3,3, koniec jego żebra 1,4 → 1,5.
+- Pierwsze 4 wiersze policzono 29.12.2026 po zaokrągleniu rogów, na siatce zagęszczonej w rogach do 0,08–0,12. Pozostałe są na siatce rzadszej, więc nie porównywać ich wprost.
+- Zmiana przy 130 g (zapas przed → po): róg szczeliny na ucho w `4_przedramie_silnik` 1,1 → 2,5, stopień pod łbami osi 4 1,6 → 3,8, koniec żebra w `4_przedramie_klapa` 1,8 → 2,5, róg u góry `3_ramie_glowne` 1,9 → 2,6, żebro w `3_lokiec_silnik` 1,4 → 2,5 (poszerzone z 4,2 do 10, boki przy podłodze R1,2).
 - W rogach naprężenie nadal rośnie z zagęszczaniem siatki (o 10–21% na krok), więc prawdziwego zapasu nie znamy dokładnie. Zapas 2,3–3 jest przyjęty, sprawdza go próba obciążenia niżej.
-- Koniec żebra w `3_lokiec_silnik` (ostra krawędź przy podłodze) był słaby już przed zmianą. Do decyzji: zaokrąglić boczne krawędzie żebra. Siły w tej części to szacunek.
+- Siły w częściach łokcia to szacunek (przegub na dwóch podporach: łożysko 607 i kulki), policzony dla cięższego silnika osi 3 (52 mm, 350 g).
+- `4_przejscie_lokiec` trzyma przedramię na 2 śrubach M2,5×6. Gdyby się poluzowały i cały moment wisiał na nich, zapas spada do 1,6 (130 g z osprzętem: 1,3). Sprawdzać ich dokręcenie.
 - Prawy stojak: siatka niezbieżna, po zagęszczeniu wynik zmienił się o 18% (maksimum w ostrym narożniku okna). W uchwycie, płycie, `3_ramie_klapa` i lewym stojaku najwyżej o 8%.
 - `2_zebatka_108` nie liczono ponownie: przy lżejszych wydrukach miała zapas ponad 50. Zębów nie liczono.
 - Próba barku 4 N·m: uchwyt 5,93 MPa (zapas 4,2), płyta 5,55 MPa (4,5).
-- 25 MPa to typowa wartość, nie pomiar naszego filamentu. Przy 18 MPa zapasy spadają o 28%: w `4_przedramie_silnik`, `4_przedramie_klapa` i `3_ramie_glowne` do 1,9–2,0, na końcu żebra `3_lokiec_silnik` do 1,1.
+- 25 MPa to typowa wartość, nie pomiar naszego filamentu. Przy 18 MPa zapasy spadają o 28%: w `4_przedramie_silnik`, `4_przedramie_klapa`, `3_ramie_glowne` i `3_lokiec_silnik` do 1,9–2,1.
 - Pliki w `docs/mes/` ([rysunki](docs/mes/img), `wyniki.json`, `obciazenia.json`) i liczby w [README uchwytu](cad/propozycja_uchwyt_barku/README.md) są jeszcze dla lżejszych wydruków i 130 g. Odświeżyć je przed kontrolą w Inventorze.
-- MES nie obejmuje ruchu, uderzeń, pełzania, temperatury ani ugięcia całego ramienia. Z łokcia policzono tylko `3_lokiec_silnik`.
+- MES nie obejmuje ruchu, uderzeń, pełzania, temperatury ani ugięcia całego ramienia.
 
 **Próba obciążenia gotowego ramienia** (przed pierwszą normalną pracą):
 1. Ramię przykręcone do ciężkiej podstawy, pod nim miękka podkładka. Nikt nie trzyma rąk pod ramieniem.
@@ -338,19 +341,14 @@ Nowe decyzje: od D23. „Propozycja” czeka na zespół, „wariant” jest tyl
 | D22 | łokieć: mocniejszy silnik osi 3 **albo** ładunek ok. 50 g zamiast 100 g (zapas 1,3 bez osprzętu; z osprzętem taki zapas jest przy ok. 30 g). Kandydat do sprawdzenia: 14HS17-0504S (0,23 N·m, 0,5 A, długość 42 zamiast 34); sprawdzić kartę, miejsce w ramieniu i masę | przy 100 g łokieć potrzebuje 0,83–0,92 N·m, a ma ok. 0,85 (rozdział 5) | propozycja |
 
 ## 8. Otwarte sprawy i pomiary
-**Do wyjaśnienia:** silnik łokcia (D22). Wał barku wyjaśniony 26.12.2026: 300 N (rozdział 6). Główne zadania, osoby i terminy: [PODSUMOWANIE.md](PODSUMOWANIE.md).
+**Do wyjaśnienia:** silnik łokcia (D22). Główne zadania, osoby i terminy: [PODSUMOWANIE.md](PODSUMOWANIE.md).
 
 | Sprawa | Co zrobić | Co blokuje |
 |---|---|---|
 | Mocowanie do bazy: spód podstawy nie ma otworów ani kołnierza | zaprojektować | druk `1_podstawa_duza` i `1_podstawa_silnik_dol` |
-| 2 łby śrub M4 napinacza osi 1 wystają 0,6 pod podstawę, a na bazie nie ma do nich dostępu | niski łeb i otwory na klucz w płycie bazy | zakup tych śrub, druk podstawy |
-| 5 kulek w `4_przedramie_klapa` nie da się włożyć: klapa zamyka się z boku i kulki zahaczają | zostawić na osi 4 tylko 11 kulek w `4_przedramie_silnik` albo otworzyć kieszenie z boku; najpierw obejrzeć oryginał | druk klapy |
-| Gniazdo 607 w `1_zebatka_108` za płytkie: pokrywa może się nie domknąć o ok. 0,2 albo oś 1 będzie chodzić ciężko | pogłębić o 0,5–0,7; w oryginale jest podobnie, sprawdzić | druk `1_zebatka_108` |
-| Gniazda łbów M2 pod śruby M2×16 | pogłębić o 1,3; w `3_lokiec_silnik` ścianka obok gniazda ma tylko 0,01 | druk `3_ramie_glowne` i `3_lokiec_silnik` |
-| W `4_przedramie_klapa` 2 z 4 śrub M2 nie mają płaskiego gniazda łba | gniazdo Ø4,2 na wszystkich 4 | druk klapy |
+| Do 2 śrub M4 napinacza osi 1 na bazie nie ma dostępu | otwory na klucz w płycie bazy | druk podstawy |
 | Limity osi w URDF nie chronią przed uderzeniem w ramię, bazę i LiDAR | wpisać zakresy z tabeli niżej do programu ruchu | uruchomienie |
 | Silniki w `urdf/arm.xacro` stoją obok miejsca z CAD-u: oś 3 o 40, oś 5 o 28, bark o 11 (ma być 102,2 pod J2) | poprawić razem z masami ze slicera | nic, zmienia tylko rozkład mas |
-| Łokieć: brakuje sił do MES (`3_lokiec_silnik`, `3_lokiec_lacznik`, `4_przejscie_lokiec`, `4_na_wal_silnika`) | policzyć | druk tych części |
 | Uchwyt i płyta AB są przyjęte (D18), ale nie ma ich w `cad/step/` i `cad/stl/` | przenieść | druk obu części |
 
 **Bezpieczne zakresy osi** (stopnie jak w URDF, policzone w CAD-zie co 10–15°; wysokości bazy i LiDAR-a z modelu, do pomiaru):

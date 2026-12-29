@@ -71,7 +71,14 @@ KOLORY = {
 # końca wału na długości 15 mm (typowy; płask od 9 mm od kołnierza, a otwór D w 4_na_wal_silnika ma płask
 # od fp.POCZATEK_PLASKA_OD_KOLNIERZA = 11 mm, wcześniej okrągły)
 NEMA14 = dict(bok=35.0, fazy=44.0, pilot=(22.0, 2.0), wal=(5.0, 24.0), plask=(fp.PLASKI_WALU_D, 15.0))
-NEMA14_DL = {'os1': 34.0, 'os3': 34.0, 'os4': 34.0, 'os5': 26.0}          # RAMIE.md rozdz. 6
+# Silnik łokcia (oś 3): 'stary' albo 'nowy'. Kołnierz, czop, wał i gwinty M3 (min. 4,5) mają takie same, więc części
+# drukowane pasują do obu. 'nowy' to propozycja D22, zespół jej jeszcze nie zatwierdził. Po zmianie: ten skrypt.
+SILNIK_LOKCIA = 'stary'
+SILNIKI_LOKCIA = {   # nazwa: (oznaczenie, długość mm, moment trzymający N·m, prąd A, masa kg), karty silników
+    'stary': ('14HS13-0804S', 34.0, 0.18, 0.8, 0.17),
+    'nowy': ('14HS20-1504S', 52.0, 0.40, 1.5, 0.35),
+}
+NEMA14_DL = {'os1': 34.0, 'os3': SILNIKI_LOKCIA[SILNIK_LOKCIA][1], 'os4': 34.0, 'os5': 26.0}     # RAMIE.md rozdz. 6
 # Silnik barku: 17HS19-1684S-MG5, NEMA 17 + przekładnia planetarna MG 5:1, wymiary z karty (RAMIE.md rozdz. 6):
 # silnik 42,3 × 42,3 × 48, przekładnia 40, razem 88 mm; czop centrujący Ø25; wał Ø8 × 21,5 (wpust 3 mm
 # pominięty, bryła pełna). Do potwierdzenia (karta nie podaje): bok kwadratu przekładni, przyjęte 42 mm;
@@ -475,6 +482,9 @@ def zbuduj():
         o, dz, dx = mocowanie_silnika(czesc, d_pil, cel)
         opis = (f'NEMA 14, {NEMA14_DL[os_]:.0f} mm, wał Ø5 × {NEMA14["wal"][1]:.0f} z płaskiem '
                 f'{NEMA14["plask"][0]:.1f}, na {czesc.nazwa[5:]}')
+        if os_ == 'os3':
+            ozn, _, mom, prad, masa = SILNIKI_LOKCIA[SILNIK_LOKCIA]
+            opis += f'; {ozn}: {mom:.2f} N·m, {prad} A, {masa * 1000:.0f} g'
         kat = 0.0
         if os_ == 'os4':   # płask wału na płask otworu D w 4_na_wal_silnika
             n = plask_otworu_d(druk['4_na_wal_silnika'], w4)

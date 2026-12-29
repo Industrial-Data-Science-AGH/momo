@@ -141,6 +141,9 @@ KIESZENIE = {
     '4_przedramie_silnik': ('4_os_przedramie/przedramie.FCStd', 'Body', False),
     '4_przedramie_klapa': ('4_os_przedramie/przedramie.FCStd', 'Body001', False),
 }
+# Kieszenie zasypane: klapa zamyka się z boku, więc 5 kulek nie dało się włożyć. Zostaje 11 kulek w 4_przedramie_silnik
+# na łuku 225 stopni, oś 4 jest na nich podparta przy każdym obrocie (RAMIE.md rozdz. 2).
+KIESZENIE_BEZ_KULEK = ['4_przedramie_klapa']
 
 # Zadanie 5. Śruby. U Pasia (nazwy operacji w FCStd + łańcuchy otworów w złożeniu): M5 z nakrętką w kanale napinacza,
 # M4 / M3 / M2 na wkładkach. Po skalowaniu: M5 -> M4, M4 -> M3, M3 -> M2,5, M2 zostaje M2 (mniejszych się nie stosuje).
@@ -153,6 +156,7 @@ KANAL_NAKRETKI_ORYG = 8.2   # szerokość kanału w oryginale
 KANALY_NAKRETEK = ['1_podstawa_silnik_dol', '2_laczenie_stojakow', '3_ramie_glowne', '4_przedramie_silnik']
 LUZ_LBA = 0.2               # gniazdo łba = średnica łba + 2·luz
 LEB_M2 = 3.8                # łeb M2 (ISO 4762 / DIN 912)
+LEB_M2_WYS = 2.0            # jego wysokość
 PRZELOT_M2 = 2.4            # otwór przelotowy M2 (średni wg ISO 273)
 # Połączenia M2 (oryg.: gniazdo łba, przelot) w częściach: po skalowaniu łeb i trzpień M2 by nie weszły.
 M2_LACZENIA = {
@@ -288,6 +292,8 @@ SLUPEK_607_D = 12.7         # mm, 3_lokiec_silnik: słupek pod łożysko 607 osi
 SLUPEK_607_SZYJKA = 0.5 * base.SCALE   # 0,42 mm: na tylu pod łożyskiem słupek zostaje Ø8,44 i dotyka tylko pierścienia
                             # wewnętrznego (równo z wierzchem żebra)
 ZEBRO_LOKCIA_R = (3.0, 15.0)    # mm, końce żebra tego słupka: przy łuku ścianki i na płaskiej podłodze
+ZEBRO_LOKCIA_SZER = 10.0    # mm, szerokość tego żebra (była 4,22); szersze wystawałoby obok słupka Ø12,7
+ZEBRO_LOKCIA_BOK_R = 1.2    # mm, boczne krawędzie żebra przy podłodze
 ZEBERKO_J5_R = 1.0          # mm, żeberka przy osi J5 / występ Ø8,44 (4_przedramie_silnik i 4_przedramie_klapa)
 KLAPA_J5_R = 3.5            # mm, nasada występu J5 w 4_przedramie_klapa: zakrywa kołnierz 45° i końce żeber
 STOPIEN_OS4_R = 1.2         # mm, 4_przedramie_silnik: stopień i podłoga przy bocznych ściankach, obok łbów śrub osi 4
@@ -1094,6 +1100,10 @@ def repocket(shape, name, centers_orig, kolnierzyk, ro_new):
             t.SetRotation(gp_Ax1(fr.O, gp_Dir(fr.Z)), ang)
             collars.append(BRepBuilderAPI_Transform(sector, t, True).Shape())
         shape = clean(fuse_many(shape, collars))
+    if name in KIESZENIE_BEZ_KULEK:
+        if any(pocket_full(shape, c) is False for c in cs):
+            raise RuntimeError(f'{name}: kieszeń nie została zasypana')
+        return one_solid(shape), f'{len(cs)} kieszeni zasypanych, bez kulek (zdjęto {removed:.1f} mm3 nad czołem)', None
     # 3. kieszenie
     shape = cut_pockets(shape, name, fr, cs, ro_new)
     if any(pocket_full(shape, c) for c in cs):
@@ -2082,6 +2092,11 @@ def zakres_z(shape):
     return min(z), max(z)
 
 
+def zakres_y(shape):
+    y = [v.Y() for v in vertices(shape)]
+    return min(y), max(y)
+
+
 def krawedzie(shape):
     """Różne krawędzie bryły: lista (krawędź, 5 punktów na niej)."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -2236,8 +2251,9 @@ def slupek_607(shape, name):
                    f'(+{volume(shape) - v0:.0f} mm3)')
 
 
-def konce_zebra(shape, name, r_scianka, r_podloga):
-    """3_lokiec_silnik: ostre końce żebra słupka 607 przechodzą łukiem w ściankę (r_scianka) i w podłogę (r_podloga)."""
+def zebro_lokcia(shape, name, r_scianka, r_podloga, szer, r_bok):
+    """3_lokiec_silnik: żebro słupka 607 poszerzone do szer, końce przechodzą łukiem w ściankę (r_scianka) i w podłogę
+    (r_podloga), boki w podłogę (r_bok). Boczna stopa kończy się razem z żebrem, więc nie zostaje ostry róg."""
     S = base.SCALE
     walce = [(f, BRepAdaptor_Surface(f).Cylinder()) for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder]
     luki = {round(c.Axis().Location().Y(), 2): (f, c) for f, c in walce if abs(c.Axis().Direction().X()) > 0.999 and abs(c.Radius() - 55.0 * S) < 0.02}
@@ -2245,7 +2261,12 @@ def konce_zebra(shape, name, r_scianka, r_podloga):
     if len(luki) != 2 or not st:
         raise RuntimeError(f'{name}: żebro słupka 607: {len(luki)} łuków, {len(st)} słupków')
     x = [v.X() for f, _ in luki.values() for v in vertices(f)]
-    x0, x1, z_p, narz = min(x), max(x), 5.0 * S, []
+    stara, x_s, z_p, narz = max(x) - min(x), (min(x) + max(x)) / 2, 5.0 * S, []
+    x0, x1 = x_s - szer / 2 - r_bok, x_s + szer / 2 + r_bok
+    if x1 - x0 >= SLUPEK_607_D:
+        raise RuntimeError(f'{name}: żebro {szer} ze stopą R{r_bok} szersze od słupka')
+    os_sl, z_g = st[0], zakres_z(shape)[1]
+    ramie = max(zakres_z(f)[1] for f, c in walce if abs(c.Radius() - SLUPEK_607_D / 2) < 0.01 and not is_hole(f))
     for i, klucz in enumerate(sorted(luki)):
         c = luki[klucz][1]
         cy, cz, rb = c.Axis().Location().Y(), c.Axis().Location().Z(), c.Radius()
@@ -2255,7 +2276,7 @@ def konce_zebra(shape, name, r_scianka, r_podloga):
             pod = [(py, z_p), (py, z_p - 0.5)]
         else:                                                  # koniec przy ściance (łuk R 18·S, środek na wysokości z = 0)
             r, r_l = r_scianka, 18.0 * S
-            r_osi = st[0].Y() + math.sqrt((40.0 * S - math.sqrt(r_l ** 2 - z_p ** 2)) ** 2 - ((x1 - x0) / 2) ** 2)
+            r_osi = st[0].Y() + math.sqrt((40.0 * S - math.sqrt(r_l ** 2 - z_p ** 2)) ** 2 - (szer / 2) ** 2)
             wy = r_osi + math.sqrt(r_l ** 2 - z_p ** 2)        # środek łuku ścianki w płaszczyźnie boku żebra
             a, b, d = r_l + r, rb - r, math.hypot(cy - wy, cz)
             t = (a ** 2 - b ** 2 + d ** 2) / (2 * d)
@@ -2266,11 +2287,23 @@ def konce_zebra(shape, name, r_scianka, r_podloga):
                    (wy - math.sqrt((r_l - 1.0) ** 2 - (z_p - 0.5) ** 2), z_p - 0.5)]      # w głąb ścianki i podłogi
         d = math.hypot(py - cy, pz - cz)
         na_zebrze = (cy + (py - cy) / d * rb, cz + (pz - cz) / d * rb)
-        narz.append(profil_z_lukiem([*pod, (na_zebrze[0], z_p - 0.5), na_zebrze], (py, pz), r,
-                                    lambda y, z: gp_Pnt(x0, y, z), gp_Vec(x1 - x0, 0, 0)))
+        koniec = profil_z_lukiem([*pod, (na_zebrze[0], z_p - 0.5), na_zebrze], (py, pz), r,
+                                 lambda y, z: gp_Pnt(x0, y, z), gp_Vec(x1 - x0, 0, 0))
+        # reszta żebra: od końca do osi słupka, pod łukiem R rb
+        trzon = cut(pudelko(x0, x1, *sorted((na_zebrze[0], os_sl.Y())), z_p - 0.5, ramie - 0.05),
+                    [walec_osi(gp_Pnt(0, cy, cz), gp_Dir(1, 0, 0), x0 - 1, x1 + 1, rb)])
+        narz.append(fuse(max(solids(trzon), key=volume), koniec))
+    # przekrój w poprzek żebra: szer, przy podłodze wklęsłe stopy R r_bok
+    y0, y1 = zakres_y(shape)
+    obok = [walec_osi(gp_Pnt(x_s + zn * (szer / 2 + r_bok), 0, z_p + r_bok), gp_Dir(0, 1, 0), y0, y1, r_bok) for zn in (-1, 1)]
+    obok += [pudelko(*sorted((x_s + zn * szer / 2, x_s + zn * (szer / 2 + r_bok + 1))), y0, y1, z_p + r_bok, z_g + 1) for zn in (-1, 1)]
+    otw = [q for q in otwory_z_dnem(shape, WKLADKA_M25_OTWOR) if math.hypot(q[0].X() - os_sl.X(), q[0].Y() - os_sl.Y()) < 0.05]
+    (p, k, a, b), = policz(name, otw, 1, 'wkładka M2,5 w słupku')
+    n = cut(fuse(*narz), [*obok, walec_osi(p, k, a - 0.3, b, WKLADKA_M25_OTWOR / 2)])
     v0 = volume(shape)
-    shape = scal(dodaj(shape, name, narz))
-    return shape, f'końce żebra słupka 607 zaokrąglone R{r_scianka} i R{r_podloga} (+{volume(shape) - v0:.1f} mm3)'
+    shape = scal(dodaj(shape, name, solids(n)))
+    return shape, (f'żebro słupka 607 {stara:.2f} -> {szer}, boki R{r_bok}, końce R{r_scianka} i R{r_podloga} '
+                   f'(+{volume(shape) - v0:.1f} mm3)')
 
 
 def profil_z_lukiem(punkty, srodek, r, na_3d, wektor):
@@ -2333,6 +2366,26 @@ def nasada_klapy(shape, name, r):
     v0 = volume(shape)
     shape = scal(dodaj(shape, name, [max(solids(cut(pier, [tor])), key=volume)]))
     return shape, f'nasada występu J5 R{r} (+{volume(shape) - v0:.1f} mm3)'
+
+
+def gniazda_m2_klapy(shape, name):
+    """4_przedramie_klapa: płaskie gniazdo łba przy wszystkich 4 śrubach M2x5 (2 wchodziły łbem w boczną ściankę)."""
+    d, sruby = LEB_M2 + 2 * LUZ_LBA, []
+    for a, b in konce_otworow(shape, PRZELOT_M2):
+        if not any(math.hypot(a.Y() - y, a.Z() - z) < 0.05 for _, y, z in sruby):
+            sruby.append((min(a.X(), b.X()), a.Y(), a.Z()))       # x od strony łba
+    if len(sruby) != 4 or max(q[0] for q in sruby) - min(q[0] for q in sruby) > 0.01:
+        raise RuntimeError(f'{name}: śruby M2: {sruby}')
+
+    def gniazdo(x, y, z):
+        return walec_osi(gp_Pnt(0, y, z), gp_Dir(1, 0, 0), x - LEB_M2_WYS - 0.5, x, d / 2)
+    brak = [q for q in sruby if volume(wspolna(shape, gniazdo(*q))) > 0.05]
+    shape = scal(wytnij(shape, name, [gniazdo(*q) for q in brak]))
+    for x, y, z in sruby:      # dno: pełny pierścień pod łbem
+        pod = axis_ring(gp_Pnt(0, y, z), gp_Dir(1, 0, 0), x, x + 0.2, PRZELOT_M2 / 2 + 0.01, d / 2)
+        if volume(pod) - volume(wspolna(shape, pod)) > 0.01:
+            raise RuntimeError(f'{name}: dno gniazda łba M2 przy y={y:.2f}, z={z:.2f} nie jest pełne')
+    return shape, f'gniazda łbów M2 fi{d:.1f}: dodane {len(brak)}, razem {len(sruby)}'
 
 
 def stopien_osi4(shape, name, r):
@@ -2471,10 +2524,11 @@ def zadanie8(parts):
     zrob('4_przedramie_silnik', luz_lbow_osi4)
     zrob('4_przedramie_klapa', nasada_klapy, KLAPA_J5_R)
     zrob('4_przedramie_klapa', zeberka_j5, ZEBERKO_J5_R)
+    zrob('4_przedramie_klapa', gniazda_m2_klapy)
     for name, ile in GNIAZDA_M2X16.items():
         zrob(name, gniazda_m2x16, ile)
     zrob('3_lokiec_silnik', slupek_607)
-    zrob('3_lokiec_silnik', konce_zebra, *ZEBRO_LOKCIA_R)
+    zrob('3_lokiec_silnik', zebro_lokcia, *ZEBRO_LOKCIA_R, ZEBRO_LOKCIA_SZER, ZEBRO_LOKCIA_BOK_R)
     zrob('3_ramie_glowne', rog_ramienia, ROG_RAMIENIA_R)
     name = 'tulejka_lozyska_607'
     d = GNIAZDO_TULEJKI_ORYG * base.SCALE
@@ -2662,10 +2716,11 @@ def main():
         for name, (fcstd, body, _) in KIESZENIE.items():
             s = read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
             cs = [gp_Pnt(p.X() * S, p.Y() * S, p.Z() * S) for p in pocket_centers(fcstd, body)]
-            bad = sum(1 for c in cs if pocket_full(s, c))
+            ma_byc = name in KIESZENIE_BEZ_KULEK      # pełne tylko tam, gdzie nie ma kulek
+            bad = sum(1 for c in cs if bool(pocket_full(s, c)) != ma_byc)
             if bad:
-                sys.exit(f'STOP: {name}: po zapisie do STEP {bad} kieszeni nie jest pustych')
-        print('Kontrola po zapisie: wszystkie kieszenie bieżni w plikach STEP puste.')
+                sys.exit(f'STOP: {name}: po zapisie do STEP {bad} kieszeni jest {"pustych" if ma_byc else "pełnych"}')
+        print('Kontrola po zapisie: kieszenie bieżni w plikach STEP puste, w klapie osi 4 zasypane.')
     write_assembly(parts)
     print(f'\nZapisano {len(changed)} części (STEP + STL) i złożenie.')
 
