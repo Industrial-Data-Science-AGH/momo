@@ -213,6 +213,20 @@ def nema14_sample(hub_part, plate_part):
     return comp
 
 
+def insert_pocket_sample(part):
+    """Wycinek 4_przedramie_silnik (układ części): jeden dolny otwór pod wkładkę M2 (oś X, y = 18,56) i dwie kieszenie
+    kulek obok, najcieńsza ścianka między nimi 0,51. Druk jak część: płaskim cięciem w dół, otworem do góry."""
+    x0 = min(v.X() for v in f.vertices(part))
+    z0 = min(v.Z() for v in f.vertices(part))
+    smp = common(part, BRepPrimAPI_MakeBox(gp_Pnt(x0 - 1, 11.0, z0 - 1), gp_Pnt(3.2, 22.0, z0 + 8.0)).Shape())
+    kule = {(round(a.Sphere().Location().X(), 1), round(a.Sphere().Location().Y(), 1))
+            for a in (f.BRepAdaptor_Surface(q) for q in f.faces(smp)) if a.GetType() == f.GeomAbs_Sphere and abs(a.Sphere().Radius() - f.KULKA_D / 2 - f.LUZ_KULKI) < 0.01}
+    otw = f.otwory_z_dnem(smp, f.WKLADKA_M2_OTWOR)
+    if len(otw) != 1 or len(kule) != 2:
+        raise RuntimeError(f'próbka wkładki M2: {len(otw)} otworów i {len(kule)} kieszeni zamiast 1 i 2')
+    return smp
+
+
 def main():
     f.base.SRC = sys.argv[1]
     pkg = sys.argv[2]
@@ -274,6 +288,9 @@ def main():
     # 5. płytki: wkładki, przeloty / łby / nakrętka
     write(out, 'probka_wkladki', plate_inserts())
     write(out, 'probka_przeloty_nakretka', plate_clearance())
+
+    # 6. wkładka M2 obok kieszeni kulek: czy wtapianie nie wypycha ścianki do kieszeni
+    write(out, 'probka_wkladka_m2_kieszenie', insert_pocket_sample(rd('4_przedramie_silnik')))
 
 
 if __name__ == '__main__':

@@ -57,7 +57,7 @@ Warstwa 0,2. Części nośne: 4 obrysy, 5 warstw góry i dołu, wypełnienie 40%
 - `1_gora_obrotowa` (**nie drukować**): płasko; stronę sprawdzić w slicerze, bo od spodu wystaje 80 kołnierzyków o wysokości 1,27.
 
 ## 3. Próbki
-Pliki: `cad/test/` (11 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok. 3–4 h: PLA, warstwa 0,2, ściany ≥ 3, bez podpór. Ta sama drukarka, filament i ustawienia co do części.
+Pliki: `cad/test/` (12 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok. 3–4 h: PLA, warstwa 0,2, ściany ≥ 3, bez podpór. Ta sama drukarka, filament i ustawienia co do części.
 
 | # | Próbka | Potrzebne | Dobrze, gdy | Za ciasno → za luźno (`tools/fix_print.py`) |
 |---|---|---|---|---|
@@ -72,10 +72,13 @@ Pliki: `cad/test/` (11 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | 10 | `probka_gt2_27` | pasek GT2 6 mm | jak 1; tu przeskok widać najwcześniej | `LUZ_ZEBA` jak 1 |
 | 11 | `probka_bieznia_gora_obrotowa` | ok. 9 kulek 4 mm | ścianki 1,23 i kołnierzyki całe, kulki nie wypadają | `LUZ_KULKI` jak 6; ścianki rozwarstwione: zgłosić |
 | 12 | `probka_nema14` | silnik NEMA 14, 4 śruby M3×6 | wał wchodzi na 17,25 i piasta się na nim nie obraca; czop Ø22 bez luzu > 0,2; śruby trafiają w gwinty | `LUZ_PLASKA` w górę → w dół; okrągła część otworu albo płyta nie pasuje: zgłosić |
+| 13 | `probka_wkladka_m2_kieszenie` | wkładka M2, lutownica, 2 kulki 4 mm | po wtopieniu wkładki ścianka 0,51 nie jest wypchnięta do kieszeni, a kulki wchodzą i kręcą się jak przedtem | **zgłosić**: wtedy w 2 dolnych otworach plan B (D1), śruba wprost w plastik |
 
 - **Ułożenie:** 1, 2 i 10 płasko, zęby pionowo; 3 gniazdem do góry; 4 czopem do góry; 6 i 7 bieżnią do góry; 8 i 9 dużą płaską ścianą w dół;
-  11 kieszeniami do góry; 12 płyta płasko, piasta wejściem otworu w dół.
-- **Próbka 8, od ściętego narożnika:** Ø4,72 / 4,56 / 3,38 / 3,54 / 3,71 / 3,20, na końcu Ø3,20 w żebrze 4,22 (ścianka 0,51). **Próbka 9, tak samo:** M3 Ø3,40 / M3 Ø3,88 / M2,5 Ø2,78 / M2 Ø2,40 / M4 Ø4,72 z kanałem nakrętki 7,2.
+  11 kieszeniami do góry; 12 płyta płasko, piasta wejściem otworu w dół; 13 płaską ścianką naprzeciwko otworu w dół (tak jak drukuje się część), bez podpór w kieszeniach.
+- **Próbka 8, od ściętego narożnika:** Ø4,72 / 4,56 / 3,38 / 3,54 / 3,71 / 3,20, na końcu Ø3,20 w żebrze 4,22 (ścianka 0,51, jak na dnie otworu w `3_lokiec_lacznik`). Na tylnej krawędzi: M2,5 Ø4,00 (ścianka 1,6) / M2,5 Ø4,00 (ścianka 1,0, jak w `5_zebatka_54`) / M3 Ø4,40 (gdyby Ø4,72 był za luźny: `WKLADKA_M3_OTWOR`).
+- **Próbka 9, od ściętego narożnika:** M3 Ø3,40 / M3 Ø3,88 / M2,5 Ø2,78 / M2 Ø2,40 / M4 Ø4,72 z kanałem nakrętki 7,2.
+- **Próbka 13** to wycinek `4_przedramie_silnik`: jeden dolny otwór M2 i 2 kieszenie kulek.
 - **Po zmianie luzu:** uruchomić skrypty (rozdział 9) i wydrukować próbkę jeszcze raz.
 
 | Próbka | Drukarka, filament, dysza | Wynik | Nowa wartość parametru |
@@ -91,6 +94,7 @@ Pliki: `cad/test/` (11 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | 10 `probka_gt2_27` | | | |
 | 11 `probka_bieznia_gora_obrotowa` | | | |
 | 12 `probka_nema14` | | | |
+| 13 `probka_wkladka_m2_kieszenie` | | | |
 
 ## 4. Śruby, wkładki, łożyska, kulki
 ### Połączenia
@@ -107,38 +111,45 @@ Pliki: `cad/test/` (11 próbek w STEP i STL) oraz tulejka z `cad/stl/`. Druk ok.
 | M2,5×4 | `4_przejscie_nakladka` → `4_przejscie_lokiec` (2) |
 | M2,5×6 | `4_przejscie_przedramie` → `4_przejscie_lokiec` (2); `6_trzymacz_serwa` → `5_zebatka_54` (4) |
 | M2,5×8 | tulejki łożysk (5) → `2_stojak_prawy_silnik`, `3_lokiec_silnik`, `3_ramie_glowne`, `4_przedramie_silnik`, `4_przedramie_klapa` |
-| M2,5×14 | `4_przedramie_silnik` → `4_na_wal_silnika` (4) |
+| M2,5×12 | `4_przedramie_silnik` → `4_na_wal_silnika` (4), łby w gniazdach o głębokości 1,5 |
 | M2×16 | `3_ramie_glowne` → `3_ramie_klapa` (4); `3_lokiec_silnik` → `3_lokiec_lacznik` (2) |
 | M2×5 | `4_przedramie_klapa` → `4_przedramie_silnik` (4); `6_chwytak_nakladka` → `6_chwytak_sciana` (3) |
 | M4×12 | uchwyt barku AB → gwint w kołnierzu przekładni (4) |
-| M4×16 | napinacze pasków → nakrętka w kanale (10, po jednej na szczelinę); 2 w `1_podstawa_silnik_dol` z niskim łbem |
+| M4×20 | napinacze osi 2, 3 i 5 (8), na każdej śrubie 2 nakrętki ISO 4032 |
+| M4×16 niski łeb | napinacz osi 1 w `1_podstawa_silnik_dol` (2), na każdej śrubie 2 niskie nakrętki ISO 4035 |
 
-- M2×16 wchodzi we wkładkę tylko na 1,5–1,7. Gniazda łbów trzeba pogłębić o 1,3 (rozdział 8). M2×18 w łokciu dobija do dna.
-- Łeb M2,5×8 w gnieździe tulejki powinien mieć najwyżej 2,4 wysokości, wyższy dotyka zębatki.
+- M2×16 wchodzi we wkładkę na 2,8 (łokieć) i 3,0 (ramię). M2×18 w łokciu dobija do dna.
+- M2,5×12 wchodzi w otwór na 4,22, czyli przechodzi przez całą wkładkę (4,0) i kończy się równo z dnem. Gdy kulki trzymają części w odstępie (2 × ok. 0,27), wchodzi na ok. 3,7. Śruba dłuższa niż 12 oparłaby się o dno i nie docisnęła.
+- **Napinacz, od łba:** ścianka, nakrętka 1, pierścień 4 × 5 × 0,5, 2 łożyska 684 ZZ, pierścień, nakrętka 2. Pierścień dotyka tylko pierścienia wewnętrznego łożyska.
+- Oś 1: M4×16 z dwiema niskimi nakrętkami wystaje 0,07 za drugą, która trzyma na całej wysokości (ok. 3 zwoje). Zapas: M4×20 z niskim łbem skrócona do 18 ma do `1_gora_podstawy_nakladka` 0,8 luzu. Musi mieć gwint do samego łba (np. ISO 14580): DIN 7984 M4×20 może mieć ok. 6 bez gwintu, a pierwsza nakrętka siedzi już 2,5 od łba.
 
 ### Ile kupić (z zapasem)
 | Część | Potrzeba | Kupić | Wymagania |
 |---|---|---|---|
 | M3×6 / M3×8 / M3×12 / M3×14 | 28 / 15 / 4 / 2 | 32 / 18 / 5 / 3 | łeb ≤ Ø5,5 |
 | M3×8 niski łeb, DIN 7984 | 3 | 4 | łeb ≤ Ø5,5, wysokość ≤ 2,0 |
-| M2,5×4 / M2,5×6 / M2,5×14 | 2 / 6 / 4 | 3 / 8 / 5 | łeb ≤ Ø4,5 |
-| M2,5×8 | 5 | 6 | łeb ≤ Ø4,5, wysokość ≤ 2,4 |
+| M2,5×4 / M2,5×6 / M2,5×12 | 2 / 6 / 4 | 3 / 8 / 5 | łeb ≤ Ø4,5 |
+| M2,5×8 | 5 | 6 | łeb ≤ Ø4,5, wysokość ≤ 2,5 |
 | M2×16 / M2×5 | 6 / 7 | 8 / 9 | łeb ≤ Ø3,8 |
-| M4×16 / M4×16 niski łeb, DIN 7984 | 8 / 2 | 10 / 3 | łeb ≤ Ø7,0, niski: wysokość ≤ 3,3 |
+| M4×20 / M4×16 niski łeb, DIN 7984 | 8 / 2 | 10 / 3 | łeb ≤ Ø7,0, niski: wysokość ≤ 2,8 |
 | M4×12 do kołnierza przekładni barku | 4 | 5 | wchodzi 7,0 w gwint o głębokości 8 |
-| nakrętka M4 ISO 4032 | 10 | 12 | 7 pod klucz |
+| nakrętka M4 ISO 4032 / niska ISO 4035 | 16 / 4 | 20 / 6 | 7 pod klucz, wysokość 3,2 / 2,2 |
+| pierścień dystansowy 4 × 5 × 0,5 | 20 | 24 | Ø zewn. ≤ 5,2; sklepu z tym wymiarem nie potwierdziliśmy, awaryjnie plasterki z rurki mosiężnej Ø5 |
+| łożysko 684 ZZ (4 × 9 × 4) | 20 | 22 | rolki napinaczy, 2 na śrubę |
 | wkładka M3 | 36 (+4 do sprawdzenia) | 45 | Ø zewn. ok. 5, długość ≤ 4,2, zalecany otwór 4,5–4,8 (w częściach Ø4,72 i Ø4,56) |
-| wkładka M2,5 | 17 (+5 do sprawdzenia) | 20 (+6) | długość ≤ 4,2, zalecany otwór 3,4–3,7 (w częściach Ø3,38 i Ø3,71) |
+| wkładka M2,5 | 17 (+5 do sprawdzenia) | 20 (+6) | Ø zewn. 4,6, długość 4,0, zalecany otwór 4,0 (w częściach Ø4,00; w 5 do sprawdzenia nadal Ø3,38) |
 | wkładka M2 | 10 (+6 chwytak) | 11 (+7) | Ø zewn. ≤ 3,6, długość ≤ 3,0, zalecany otwór 3,2 |
 | łożysko 607ZZ (7 × 19 × 6) | 8 | 10 | osłony ZZ lub 2RS |
 | kulka stalowa 4,000 ± 0,01 | 206 | 300 | stal łożyskowa albo nierdzewna, klasa G100 lub lepsza |
 
-- Wkładki najpierw sprawdzić na próbce 8, potem kupić komplet. Karta wkładki musi podawać zalecany otwór. Wkładki M2,5 z kartą na nasze otwory nie znaleźliśmy: na próbce sprawdzić Ø zewn. 4,0.
+- Wkładki najpierw sprawdzić na próbce 8, potem kupić komplet. Karta wkładki musi podawać zalecany otwór. Wymiary M2,5 są z [karty CNC Kitchen](https://3djake.com/cnc-kitchen/threaded-inserts-m25-standard).
 - 4 wkładki M3 do sprawdzenia na oryginale: 2 osie, na których `3_zebatka_54` i `4_przejscie_lokiec` mają otwory pod wkładkę z obu stron.
 - 5 wkładek M2,5 do sprawdzenia: `1_gora_podstawy_nakladka` (2), `3_lokiec_lacznik` (2) i `2_zebatka_108` (1). W złożeniu nic do tych otworów nie jest przykręcone; obie pary mają rozstaw ok. 27, więc może to miejsca na krańcówki.
-- Bez wkładek, mimo podobnej średnicy: 4 otwory Ø3,38 w `4_przedramie_silnik`, 2 otwory Ø3,71 w `4_przejscie_lokiec` i 2 otwory Ø3,54 w `6_trzymacz_serwa`. To przeloty na śruby M2,5×14, M3×14 i M2,5×6.
-- Uwaga na cienkie ścianki przy wkładkach M2: 0,51 w `3_lokiec_lacznik`, 0,93 (miejscami 0,46) w `4_przedramie_silnik`.
-- Do kupienia też: gęsty smar do kulek (kieszenie ich nie trzymają). Rolki napinaczy dobrać po obejrzeniu oryginału.
+- Bez wkładek, mimo podobnej średnicy: 4 otwory Ø3,38 w `4_przedramie_silnik`, 2 otwory Ø3,71 w `4_przejscie_lokiec` i 2 otwory Ø3,54 w `6_trzymacz_serwa`. To przeloty na śruby M2,5×12, M3×14 i M2,5×6.
+- Ścianki przy wkładkach M2 (przyjęte 29.12.2026):
+  - `3_lokiec_lacznik`: 1,32 do głębokości 2,48, niżej 0,51. Wkładka o długości 3,0 siedzi więc ostatnimi 0,52 w cienkiej ściance.
+  - `4_przedramie_silnik`: górne 1,14, dolne 0,51 do kieszeni kulek (sprawdza próbka 13).
+- Do kupienia też: gęsty smar do kulek (kieszenie ich nie trzymają).
 - Łożyska 607: `1_zebatka_108` (1) na czopie `1_podstawa_duza`; `2_zebatka_108` (2) na stalowym kołku i tulejce; `3_zebatka_54` (1) na tulejce; `5_zebatka_54` (2) na dwóch tulejkach; `3_kolo_posrednie_54_27` (2) na czopie `3_ramie_klapa` i tulejce.
 
 ### Montaż stalowego kołka J2
@@ -157,7 +168,7 @@ Kulki zawsze na gęstym smarze. Chwytak dopiero po przerysowaniu.
 6. Połówka `3_ramie_glowne`: `3_lokiec_silnik`, silnik 3, koło pośrednie, `3_zebatka_54`, oba paski i ich napinacze.
 7. Połówka `3_ramie_klapa`: `3_lokiec_lacznik` i 25 kulek. Złożyć połówki, przykręcić ramię do `2_zebatka_108`.
 8. Silnik 4 do `4_przejscie_lokiec` (później nie ma dostępu), 20 kulek, 2 × M3×14 od środka.
-9. `4_na_wal_silnika`, 15 kulek, `4_przejscie_przedramie`, `4_przedramie_silnik` z 11 kulkami, 4 × M2,5×14 od środka.
+9. `4_na_wal_silnika`, 15 kulek, `4_przejscie_przedramie`, `4_przedramie_silnik` z 11 kulkami, 4 × M2,5×12 od środka.
 10. Silnik 5, pasek z napinaczem, `5_zebatka_54`, klapa (jej 5 kulek: rozdział 8), `4_przejscie_nakladka`.
 
 Trudno rozebrać: oś 1 po zdjęciu barku, pasek barku po zdjęciu stojaka, paski osi 3 po rozpołowieniu ramienia.
@@ -171,21 +182,35 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 
 | Część | Naprężenie [MPa] | Ugięcie [mm] | Zapas | Zapas, 130 g i osprzęt |
 |---|---|---|---|---|
-| `4_przedramie_silnik` | 7,18 | 0,43 | 3,5 | 3,2 |
-| `4_przedramie_klapa` | 5,68 | 0,09 | 4,4 | 4,2 |
+| `3_lokiec_silnik`, koniec żebra na podłodze | 15,78 | 0,11 | **1,6, za mało** | 1,4 |
+| `3_lokiec_silnik`, słupek pod 607 | 6,96 | 0,11 | 3,6 | 3,2 |
+| `4_przedramie_silnik` | 9,57 | 0,44 | 2,6 | 2,4 |
+| `4_przedramie_klapa` | 9,39 | 0,09 | 2,7 | 2,5 |
+| `3_ramie_glowne` | 8,97 | 0,52 | 2,8 | 2,4 |
 | uchwyt silnika barku AB (D18) | 5,37 | 0,13 | 4,7 | 4,2 |
 | płyta AB z 4 wkładkami (D18) | 4,94 | 0,04 | 5,1 | 4,4 |
-| `3_ramie_glowne` | 4,90 | 0,52 | 5,1 | 4,4 |
 | `2_stojak_prawy_silnik` | 3,22 | 0,31 | 7,8, **wynik niepewny** | 6,7, niepewny |
 | `3_ramie_klapa` | 3,19 | 0,17 | 7,8 | 6,8 |
 | `2_stojak_lewy` | 1,33 | 0,17 | 18,8 | 16 |
 
-- Prawy stojak: siatka niezbieżna, po zagęszczeniu wynik zmienił się o 18% (maksimum w ostrym narożniku okna). W pozostałych najwyżej o 8%, w `4_przedramie_silnik` nadal rośnie.
+- Pierwsze 5 wierszy policzono 29.12.2026 po zaokrągleniu rogów, na siatce zagęszczonej w rogach do 0,08–0,12. Pozostałe są na siatce rzadszej, więc nie porównywać ich wprost.
+- Zmiana przy 130 g (zapas przed → po): róg szczeliny na ucho w `4_przedramie_silnik` 1,1 → 2,5, stopień pod łbami osi 4 1,6 → 3,8, koniec żebra w `4_przedramie_klapa` 1,8 → 2,5, róg u góry `3_ramie_glowne` 1,9 → 2,6, słupek w `3_lokiec_silnik` 2,7 → 3,3, koniec jego żebra 1,4 → 1,5.
+- W rogach naprężenie nadal rośnie z zagęszczaniem siatki (o 10–21% na krok), więc prawdziwego zapasu nie znamy dokładnie. Zapas 2,3–3 jest przyjęty, sprawdza go próba obciążenia niżej.
+- Koniec żebra w `3_lokiec_silnik` (ostra krawędź przy podłodze) był słaby już przed zmianą. Do decyzji: zaokrąglić boczne krawędzie żebra. Siły w tej części to szacunek.
+- Prawy stojak: siatka niezbieżna, po zagęszczeniu wynik zmienił się o 18% (maksimum w ostrym narożniku okna). W uchwycie, płycie, `3_ramie_klapa` i lewym stojaku najwyżej o 8%.
 - `2_zebatka_108` nie liczono ponownie: przy lżejszych wydrukach miała zapas ponad 50. Zębów nie liczono.
 - Próba barku 4 N·m: uchwyt 5,93 MPa (zapas 4,2), płyta 5,55 MPa (4,5).
-- 25 MPa to typowa wartość, nie pomiar naszego filamentu. Przy 18 MPa zapas `4_przedramie_silnik` spada do 2,5, w pozostałych zostaje powyżej 3.
+- 25 MPa to typowa wartość, nie pomiar naszego filamentu. Przy 18 MPa zapasy spadają o 28%: w `4_przedramie_silnik`, `4_przedramie_klapa` i `3_ramie_glowne` do 1,9–2,0, na końcu żebra `3_lokiec_silnik` do 1,1.
 - Pliki w `docs/mes/` ([rysunki](docs/mes/img), `wyniki.json`, `obciazenia.json`) i liczby w [README uchwytu](cad/propozycja_uchwyt_barku/README.md) są jeszcze dla lżejszych wydruków i 130 g. Odświeżyć je przed kontrolą w Inventorze.
-- MES nie obejmuje ruchu, uderzeń, pełzania, temperatury ani ugięcia całego ramienia. Łokcia nie liczono.
+- MES nie obejmuje ruchu, uderzeń, pełzania, temperatury ani ugięcia całego ramienia. Z łokcia policzono tylko `3_lokiec_silnik`.
+
+**Próba obciążenia gotowego ramienia** (przed pierwszą normalną pracą):
+1. Ramię przykręcone do ciężkiej podstawy, pod nim miękka podkładka. Nikt nie trzyma rąk pod ramieniem.
+2. Najgorsza pozycja: ramię i przedramię wyciągnięte poziomo (przegub 2 = 10°, przegub 3 = −10°), dłoń prosto.
+3. **Osie 2, 3 i 5 zablokować mechanicznie** (np. ściskiem na dużym kole), silniki bez prądu. Same silniki tego nie utrzymają: przy 260 g łokieć potrzebuje ok. 1,4 N·m, a ma ok. 0,85; nadgarstek ok. 0,57 przy limicie 0,4; bark ok. 4,4 (z tabeli „Momenty napędów”, przedłużone liniowo).
+4. Zmierzyć wysokość chwytaka, włożyć **260 g** (2 × 130 g z D12) i zostawić na **10 minut**.
+5. Dobrze, gdy nic nie pęka i nie trzeszczy, po zdjęciu ciężaru chwytak wraca do 1 mm (propozycja), a śruby i wkładki się nie poluzowały.
+6. Obejrzeć zwłaszcza `4_przedramie_silnik` przy osi 5 (rogi szczelin na uszy koła), słupek łożyska i końce żebra w `3_lokiec_silnik`, nasadę występu osi 5 w `4_przedramie_klapa`.
 
 **Kontrola w Inventorze Professional** (jeszcze niezrobiona; 9 części: cała tabela i `2_zebatka_108`):
 - STEP importować jako „Convert Model” i nie obracać. Materiał: Isotropic, 2500 MPa, 0,35, 1,24 g/cm³, Yield i Tensile 25 MPa.

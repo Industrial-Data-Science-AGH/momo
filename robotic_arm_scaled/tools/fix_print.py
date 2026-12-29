@@ -30,7 +30,7 @@ from OCP.BRepClass3d import BRepClass3d_SolidClassifier  # noqa: E402
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face  # noqa: E402
 from OCP.BRepMesh import BRepMesh_IncrementalMesh  # noqa: E402
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,  # noqa: E402
-                             BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere)
+                             BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeTorus)
 from OCP.GC import GC_MakeArcOfCircle, GC_MakeSegment  # noqa: E402
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus  # noqa: E402
 from OCP.GeomAPI import GeomAPI_Interpolate  # noqa: E402
@@ -269,7 +269,7 @@ PRZEKROJE_CO = 0.2          # mm, co tyle wzdłuż osi otworu skrypt mierzy ści
 ZAPAS_SCIANKI = 0.02        # mm, o tyle nadlewy są grubsze od wymaganej ścianki
 # Gniazda łbów: o ile głębsze (mm)
 LEB_M25 = 4.5               # łeb M2,5 (ISO 4762), wysokość 2,5
-GNIAZDA_OS4_GLEB = 2.0      # 4 śruby 4_przedramie_silnik -> 4_na_wal_silnika: M2,5x12 zamiast x14
+GNIAZDA_OS4_GLEB = 1.5      # 4 śruby 4_przedramie_silnik -> 4_na_wal_silnika: M2,5x12 zamiast x14
 GNIAZDA_OS4_POD_LBEM = 2.0  # tyle materiału ma zostać pod łbem
 GNIAZDO_TULEJKI_ORYG, GNIAZDO_TULEJKI_GLEBIEJ = 5.8, 0.2    # tulejka_lozyska_607: łeb 2,5 dotykał zębatki
 GNIAZDA_M2X16_GLEBIEJ = 1.3   # M2x16 wchodziła we wkładkę tylko 1,5-1,7
@@ -282,7 +282,18 @@ NAROZNIK_J5_WYGASZENIE = 0.2    # mm, do tylu maleje promień wzdłuż krawędzi
 # Zaokrąglenie rogów dna szczelin na ucha 5_zebatka_54 w 4_przedramie_silnik: (przy ściance x = 9,87, przy środkowym
 # pasie x = +-2,95), mm. None = bez zmian. Wariant do decyzji: (1.2, 0.65) to największe promienie, przy których ucho
 # ma jeszcze luz 0,30 (najciaśniej przy j5 = -88).
-SZCZELINY_OS5_R = None
+SZCZELINY_OS5_R = (1.2, 0.65)
+# Zaokrąglenia i luzy z 29.12.2026 (dokładany materiał, chyba że napisano inaczej)
+SLUPEK_607_D = 12.7         # mm, 3_lokiec_silnik: słupek pod łożysko 607 osi 3 (był Ø8,44 na całej wysokości)
+SLUPEK_607_SZYJKA = 0.5 * base.SCALE   # 0,42 mm: na tylu pod łożyskiem słupek zostaje Ø8,44 i dotyka tylko pierścienia
+                            # wewnętrznego (równo z wierzchem żebra)
+ZEBRO_LOKCIA_R = (3.0, 15.0)    # mm, końce żebra tego słupka: przy łuku ścianki i na płaskiej podłodze
+ZEBERKO_J5_R = 1.0          # mm, żeberka przy osi J5 / występ Ø8,44 (4_przedramie_silnik i 4_przedramie_klapa)
+KLAPA_J5_R = 3.5            # mm, nasada występu J5 w 4_przedramie_klapa: zakrywa kołnierz 45° i końce żeber
+STOPIEN_OS4_R = 1.2         # mm, 4_przedramie_silnik: stopień i podłoga przy bocznych ściankach, obok łbów śrub osi 4
+LBY_OS4_PODCIECIE = 0.35    # mm (wycięte), spód 4_przedramie_silnik nad łbami M2,5 w 4_przejscie_przedramie (luz był 0,03)
+LBY_OS4_R = 25.6            # mm, od osi J4: podcięcie na zewnątrz od tego promienia (łby sięgają od 25,95)
+ROG_RAMIENIA_R = 1.0        # mm, 3_ramie_glowne: szczelina między nadlewem śruby łokcia a łukiem ścianki, u góry
 
 # ---------------------------------------------------------------------------
 # UCHWYT BARKU W ZŁOŻENIACH (nie zmienia części w cad/step ani cad/stl; używa tego też zlozenie_zakupy.py)
@@ -2066,6 +2077,11 @@ def pas_osi5(shape, name):
     return shape, f'środkowy pas przy J5 {2 * pol:.2f} -> {2 * PAS_OS5_POL:.2f} poza promieniem {PAS_OS5_R} ({volume(shape) - v0:.0f} mm3)'
 
 
+def zakres_z(shape):
+    z = [v.Z() for v in vertices(shape)]
+    return min(z), max(z)
+
+
 def krawedzie(shape):
     """Różne krawędzie bryły: lista (krawędź, 5 punktów na niej)."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -2202,6 +2218,204 @@ def szczeliny_osi5(shape, name, r_scianka, r_pas):
     return shape, f'rogi dna szczelin na ucha: R{r_scianka} przy ściance, R{r_pas} przy pasie (+{dv:.1f} mm3)'
 
 
+def slupek_607(shape, name):
+    """Słupek pod łożysko 607 osi 3 (oś Z) grubszy: SLUPEK_607_D, przy samym łożysku zostaje stara średnica."""
+    r_st = 5.0 * base.SCALE
+    st = [(f, BRepAdaptor_Surface(f).Cylinder()) for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder]
+    st = [(f, c) for f, c in st if abs(c.Radius() - r_st) < 0.02 and not is_hole(f)]
+    if len(st) != 1:
+        raise RuntimeError(f'{name}: {len(st)} słupków fi{2 * r_st:.2f} zamiast 1')
+    f, c = st[0]
+    o, (z0, z1) = c.Axis().Location(), zakres_z(f)
+    otw = [q for q in otwory_z_dnem(shape, WKLADKA_M25_OTWOR) if math.hypot(q[0].X() - o.X(), q[0].Y() - o.Y()) < 0.05]
+    (p, k, a, b), = policz(name, otw, 1, 'wkładka M2,5 w słupku')
+    n = walec_osi(gp_Pnt(o.X(), o.Y(), 0), gp_Dir(0, 0, 1), z0 - 0.3, z1 - SLUPEK_607_SZYJKA, SLUPEK_607_D / 2)
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, [cut(n, [walec_osi(p, k, a - 0.3, b, WKLADKA_M25_OTWOR / 2)])]))
+    return shape, (f'słupek 607 fi{2 * r_st:.2f} -> {SLUPEK_607_D} do {SLUPEK_607_SZYJKA} pod łożyskiem '
+                   f'(+{volume(shape) - v0:.0f} mm3)')
+
+
+def konce_zebra(shape, name, r_scianka, r_podloga):
+    """3_lokiec_silnik: ostre końce żebra słupka 607 przechodzą łukiem w ściankę (r_scianka) i w podłogę (r_podloga)."""
+    S = base.SCALE
+    walce = [(f, BRepAdaptor_Surface(f).Cylinder()) for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder]
+    luki = {round(c.Axis().Location().Y(), 2): (f, c) for f, c in walce if abs(c.Axis().Direction().X()) > 0.999 and abs(c.Radius() - 55.0 * S) < 0.02}
+    st = [c.Axis().Location() for f, c in walce if abs(c.Radius() - SLUPEK_607_D / 2) < 0.01 and not is_hole(f)]
+    if len(luki) != 2 or not st:
+        raise RuntimeError(f'{name}: żebro słupka 607: {len(luki)} łuków, {len(st)} słupków')
+    x = [v.X() for f, _ in luki.values() for v in vertices(f)]
+    x0, x1, z_p, narz = min(x), max(x), 5.0 * S, []
+    for i, klucz in enumerate(sorted(luki)):
+        c = luki[klucz][1]
+        cy, cz, rb = c.Axis().Location().Y(), c.Axis().Location().Z(), c.Radius()
+        if i == 0:                                             # koniec na podłodze: łuk styczny do niej i do łuku żebra
+            r, pz = r_podloga, z_p + r_podloga
+            py = cy + math.sqrt((rb - r) ** 2 - (cz - pz) ** 2)
+            pod = [(py, z_p), (py, z_p - 0.5)]
+        else:                                                  # koniec przy ściance (łuk R 18·S, środek na wysokości z = 0)
+            r, r_l = r_scianka, 18.0 * S
+            r_osi = st[0].Y() + math.sqrt((40.0 * S - math.sqrt(r_l ** 2 - z_p ** 2)) ** 2 - ((x1 - x0) / 2) ** 2)
+            wy = r_osi + math.sqrt(r_l ** 2 - z_p ** 2)        # środek łuku ścianki w płaszczyźnie boku żebra
+            a, b, d = r_l + r, rb - r, math.hypot(cy - wy, cz)
+            t = (a ** 2 - b ** 2 + d ** 2) / (2 * d)
+            h, uy, uz = math.sqrt(a ** 2 - t ** 2), (cy - wy) / d, cz / d
+            py, pz = min((wy + t * uy + zn * h * uz, t * uz - zn * h * uy) for zn in (-1, 1))
+            jy, jz = (py - wy) / a, pz / a
+            pod = [(wy + jy * r_l, jz * r_l), (wy + jy * (r_l - 1.0), jz * (r_l - 1.0)),
+                   (wy - math.sqrt((r_l - 1.0) ** 2 - (z_p - 0.5) ** 2), z_p - 0.5)]      # w głąb ścianki i podłogi
+        d = math.hypot(py - cy, pz - cz)
+        na_zebrze = (cy + (py - cy) / d * rb, cz + (pz - cz) / d * rb)
+        narz.append(profil_z_lukiem([*pod, (na_zebrze[0], z_p - 0.5), na_zebrze], (py, pz), r,
+                                    lambda y, z: gp_Pnt(x0, y, z), gp_Vec(x1 - x0, 0, 0)))
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, narz))
+    return shape, f'końce żebra słupka 607 zaokrąglone R{r_scianka} i R{r_podloga} (+{volume(shape) - v0:.1f} mm3)'
+
+
+def profil_z_lukiem(punkty, srodek, r, na_3d, wektor):
+    """Bryła z wielokąta (punkty 2D), którego ostatni bok (ostatni punkt -> pierwszy) jest wklęsłym łukiem o promieniu r
+    wokół srodek. na_3d(a, b) zamienia punkt 2D na gp_Pnt, wektor to wyciągnięcie."""
+    w = BRepBuilderAPI_MakeWire()
+    for a, b in zip(punkty, punkty[1:]):
+        w.Add(BRepBuilderAPI_MakeEdge(na_3d(*a), na_3d(*b)).Edge())
+    a, b = punkty[-1], punkty[0]
+    kier = (a[0] + b[0] - 2 * srodek[0], a[1] + b[1] - 2 * srodek[1])
+    d = math.hypot(*kier)
+    m = (srodek[0] + r * kier[0] / d, srodek[1] + r * kier[1] / d)
+    w.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(na_3d(*a), na_3d(*m), na_3d(*b)).Value()).Edge())
+    return BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(w.Wire(), True).Face(), wektor).Shape()
+
+
+def wystep_j5(shape, name):
+    """Oś występu łożyska J5 (walec Ø8,44 wzdłuż X)."""
+    for a in (BRepAdaptor_Surface(f) for f in faces(shape)):
+        if (a.GetType() == GeomAbs_Cylinder and abs(a.Cylinder().Radius() - 5.0 * base.SCALE) < 0.015
+                and abs(a.Cylinder().Axis().Direction().X()) > 0.999):
+            return a.Cylinder().Axis().Location()
+    raise RuntimeError(f'{name}: brak występu J5')
+
+
+def zeberka_j5(shape, name, r):
+    """Zaokrągla R r cztery wklęsłe krawędzie żeberko / występ łożyska J5. Wypełnienie kończy się na łuku żeberka."""
+    r_w, gr, c = 5.0 * base.SCALE, 2.0 * base.SCALE, wystep_j5(shape, name)
+    walce = [BRepAdaptor_Surface(f).Cylinder() for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder]
+    luki = {(round(q.Axis().Location().X(), 2), round(q.Axis().Location().Z(), 2)): q for q in walce
+            if abs(q.Axis().Direction().Y()) > 0.999 and 9.0 < q.Radius() < 13.0
+            and 12.0 < abs(q.Axis().Location().Z() - c.Z()) < 18.0}
+    if len(luki) != 2:
+        raise RuntimeError(f'{name}: {len(luki)} łuków żeberek J5 zamiast 2')
+    zn = -1 if c.X() < 0 else 1                                # w klapie ścianka jest po stronie -X
+    scianka = 22.0 * base.SCALE - (KLAPA_NAKLADKA if zn < 0 else 0)
+    x0, x1 = sorted((zn * 9.62, zn * (scianka + 0.3)))         # 9,62: wolny koniec żeberka
+    sy, sz = gr + r, math.sqrt((r_w + r) ** 2 - (gr + r) ** 2)
+    j = (sy / (r_w + r), sz / (r_w + r))
+    pr = [(j[0] * r_w, j[1] * r_w), (j[0] * (r_w - 0.3), j[1] * (r_w - 0.3)),
+          (gr - 0.3, math.sqrt(r_w ** 2 - gr ** 2) - 0.5), (gr - 0.3, sz), (gr, sz)]
+    obok = [walec_osi(gp_Pnt(q.Axis().Location().X(), 0, q.Axis().Location().Z()), gp_Dir(0, 1, 0), -20, 20, q.Radius())
+            for q in luki.values()]
+    narz = []
+    for zy in (-1, 1):
+        for zz in (-1, 1):
+            def na_3d(y, z, zy=zy, zz=zz):
+                return gp_Pnt(x0, c.Y() + zy * y, c.Z() + zz * z)
+            narz.append(one_solid(cut(profil_z_lukiem(pr, (sy, sz), r, na_3d, gp_Vec(x1 - x0, 0, 0)), obok)))
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, narz))
+    return shape, f'żeberka / występ J5 zaokrąglone R{r} (+{volume(shape) - v0:.1f} mm3)'
+
+
+def nasada_klapy(shape, name, r):
+    """4_przedramie_klapa: nasada występu J5 z promieniem r zamiast kołnierza 45°; przykrywa ostre końce żeber."""
+    r_w, c, x_sc = 5.0 * base.SCALE, wystep_j5(shape, name), -(22.0 * base.SCALE - KLAPA_NAKLADKA)
+    pier = axis_ring(gp_Pnt(x_sc, c.Y(), c.Z()), gp_Dir(1, 0, 0), -0.3, r, r_w - 0.3, r_w + r)
+    tor = BRepPrimAPI_MakeTorus(gp_Ax2(gp_Pnt(x_sc + r, c.Y(), c.Z()), gp_Dir(1, 0, 0)), r_w + r, r).Shape()
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, [max(solids(cut(pier, [tor])), key=volume)]))
+    return shape, f'nasada występu J5 R{r} (+{volume(shape) - v0:.1f} mm3)'
+
+
+def stopien_osi4(shape, name, r):
+    """4_przedramie_silnik: krawędzie przy bocznych ściankach obok łbów śrub osi 4 (stopień nad dolnymi wkładkami M2,
+    jego skośny koniec i podłoga). Zaokrąglone na bryle pomocniczej: podłoga, ścianka i stopień z wymiarów części."""
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    S = base.SCALE
+    y_sc, x0, x1 = 22.0 * S, min(v.X() for v in vertices(shape)), 15.5 * S
+    z_p = min(v.Z() for v in vertices(shape)) + 5.0 * S
+    skos = [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Plane
+            and abs(abs(BRepAdaptor_Surface(f).Plane().Axis().Direction().Y()) - 0.8) < 0.01 and zakres_z(f)[1] < z_p + 4.0]
+    if len(skos) != 2:
+        raise RuntimeError(f'{name}: {len(skos)} skosów stopnia zamiast 2')
+    z_st = zakres_z(skos[0])[1]
+    w = [(v.X(), abs(v.Y())) for v in vertices(skos[0]) if abs(v.Z() - z_st) < 0.02]
+    (xa, ya), (xb, yb) = min(w), max(w)
+    otw = [o for o in otwory_z_dnem(shape, WKLADKA_M2_OTWOR) if o[0].Z() < 0]
+    narz = []
+    for zn in (-1, 1):
+        def bryla(xy0, xy1, za, zb, zn=zn):
+            return pudelko(xy0[0], xy1[0], *sorted((zn * xy0[1], zn * xy1[1])), za, zb)
+        w = BRepBuilderAPI_MakeWire()
+        pk = [(x0 - 2, ya), (xa, ya), (xb, yb), (xb, y_sc + 1.0), (x0 - 2, y_sc + 1.0)]
+        for a, b in zip(pk, pk[1:] + pk[:1]):
+            if math.dist(a, b) > 1e-6:
+                w.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(a[0], zn * a[1], z_p - 1.0), gp_Pnt(b[0], zn * b[1], z_p - 1.0)).Edge())
+        stop = BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(w.Wire(), True).Face(), gp_Vec(0, 0, z_st - z_p + 1.0)).Shape()
+        pom = fuse_many(bryla((x0 - 2, 12.0), (x1 + 2, y_sc + 1.5), z_p - 1.5, z_p),
+                        [bryla((x0 - 2, y_sc), (x1 + 2, y_sc + 1.5), z_p - 1.5, z_p + 8.0), stop])
+        pom = one_solid(clean(pom))
+        op, ile = BRepFilletAPI_MakeFillet(pom), 0
+        for e, q in krawedzie(pom):
+            y, z = [abs(a.Y()) for a in q], [a.Z() for a in q]
+            na_sciance = max(abs(a - y_sc) for a in y) < 1e-3 and z_p - 0.01 < min(z) and max(z) < z_st + 0.01
+            pod_skosem = max(abs(a - z_p) for a in z) < 1e-3 and ya - 0.01 < min(y) and max(y) < y_sc + 0.01
+            if na_sciance or pod_skosem:
+                op.Add(r, e)
+                ile += 1
+        op.Build()
+        if ile != 5 or not op.IsDone() or not BRepCheck_Analyzer(op.Shape()).IsValid():
+            raise RuntimeError(f'{name}: zaokrąglenie stopnia osi 4 nie powiodło się ({ile} krawędzi)')
+        n = wspolna(op.Shape(), bryla((x0, 13.5), (x1 + 0.2, y_sc + 0.5), z_p - 0.5, z_p + 7.0))
+        narz.append(one_solid(cut(n, [walec_osi(q, k, a - 0.3, b, WKLADKA_M2_OTWOR / 2) for q, k, a, b in otw])))
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, narz))
+    return shape, f'stopień i podłoga obok łbów osi 4 zaokrąglone R{r} (+{volume(shape) - v0:.1f} mm3)'
+
+
+def luz_lbow_osi4(shape, name):
+    """Podcina spód 4_przedramie_silnik tam, gdzie przy obrocie osi 4 przechodzi nad łbami M2,5 w 4_przejscie_przedramie."""
+    z0, v0 = zakres_z(shape)[0], volume(shape)
+    pier = axis_ring(gp_Pnt(0, 0, z0), gp_Dir(0, 0, 1), -0.5, LBY_OS4_PODCIECIE, LBY_OS4_R, 40.0)
+    shape = scal(wytnij(shape, name, [pier]))
+    return shape, f'spód podcięty o {LBY_OS4_PODCIECIE} od promienia {LBY_OS4_R} ({volume(shape) - v0:.0f} mm3): łby M2,5'
+
+
+def rog_ramienia(shape, name, r):
+    """3_ramie_glowne: ostra szczelina między bokiem nadlewu śruby M3 łokcia a łukiem ścianki, przy górnym końcu (z obu
+    stron części). Wypełniona do wierzchu nadlewu, przejście w łuk R r."""
+    S = base.SCALE
+    r_l, szer, z1 = 18.0 * S, 80.0 * S, zakres_z(shape)[1]     # łuk ścianki, szerokość i koniec części
+    nad = [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Plane and zakres_z(f)[1] > z1 - 0.01
+           and all(abs(v.Y() - 7.8 * S) < 0.01 for v in vertices(f))]
+    if len(nad) != 2:
+        raise RuntimeError(f'{name}: {len(nad)} nadlewów śrub łokcia zamiast 2')
+    z0, y_n, y_p = zakres_z(nad[0])[0], vertices(nad[0])[0].Y(), 5.0 * S
+    x_b, sy = math.sqrt(r_l ** 2 - y_p ** 2), y_n + r          # bok nadlewu (od osi łuku) i środek zaokrąglenia
+    sx = math.sqrt((r_l + r) ** 2 - sy ** 2)
+    if sx > x_b - 0.05:
+        raise RuntimeError(f'{name}: R{r} nie mieści się obok nadlewu')
+    j = (sx / (r_l + r), sy / (r_l + r))
+    pr = [(j[0] * r_l, j[1] * r_l), (j[0] * (r_l - 0.7), j[1] * (r_l - 0.7)), (x_b - 1.5, y_p - 0.3), (x_b + 0.3, y_p - 0.3),
+          (x_b + 0.3, y_n), (sx, y_n)]
+    narz = []
+    for os_x, zn in ((0.0, 1), (szer, -1)):
+        def na_3d(x, y, os_x=os_x, zn=zn):
+            return gp_Pnt(os_x + zn * x, y, z0)
+        narz.append(profil_z_lukiem(pr, (sx, sy), r, na_3d, gp_Vec(0, 0, z1 - z0)))
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, narz))
+    return shape, f'szczeliny obok nadlewów śrub łokcia wypełnione, R{r} (+{volume(shape) - v0:.1f} mm3)'
+
+
 def glebsze_gniazdo_607(shape, name, o_ile):
     """Gniazdo łożyska 607 głębsze o o_ile niż teraz, razem z podcięciem Ø12,66 w dnie: bez tego pierścień wewnętrzny
     łożyska miałby do dna 0,09 zamiast 0,69."""
@@ -2252,8 +2466,16 @@ def zadanie8(parts):
     zrob('4_przedramie_silnik', pas_osi5)
     if SZCZELINY_OS5_R is not None:
         zrob('4_przedramie_silnik', szczeliny_osi5, *SZCZELINY_OS5_R)
+    zrob('4_przedramie_silnik', zeberka_j5, ZEBERKO_J5_R)
+    zrob('4_przedramie_silnik', stopien_osi4, STOPIEN_OS4_R)
+    zrob('4_przedramie_silnik', luz_lbow_osi4)
+    zrob('4_przedramie_klapa', nasada_klapy, KLAPA_J5_R)
+    zrob('4_przedramie_klapa', zeberka_j5, ZEBERKO_J5_R)
     for name, ile in GNIAZDA_M2X16.items():
         zrob(name, gniazda_m2x16, ile)
+    zrob('3_lokiec_silnik', slupek_607)
+    zrob('3_lokiec_silnik', konce_zebra, *ZEBRO_LOKCIA_R)
+    zrob('3_ramie_glowne', rog_ramienia, ROG_RAMIENIA_R)
     name = 'tulejka_lozyska_607'
     d = GNIAZDO_TULEJKI_ORYG * base.SCALE
     (p, k, _, s1), = policz(name, otwory_z_dnem(parts[name], d), 1, 'gniazdo łba')
