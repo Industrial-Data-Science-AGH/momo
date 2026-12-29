@@ -27,6 +27,7 @@ Pliki: `cad/step/` i `cad/stl/`. Pierwsza cyfra nazwy to numer osi. Luzy są sta
 | `tulejka_lozyska_607` (nowa) | Ø6,80 × 6,0, otwór Ø3,21 na śrubę M2,5; potrzeba 5 szt. |
 | `2_stojak_lewy` | zamiast drukowanego czopu otwór Ø7,0 × 12 na stalowy kołek (D2) |
 | `1_podstawa_duza`, `3_ramie_klapa` | zamiast drukowanego czopu otwór Ø7,0 na wylot (10,97 i 23,20) na stalowy kołek, pod oporą łożyska nasada Ø16 (D24). Opora Ø8,44 bez zmian |
+| `2_stojak_prawy_silnik` | skos 45° × 0,6 u nasady słupka tulejki J2 (D25) |
 | `4_na_wal_silnika` | otwór D na wał Ø5 z płaskiem, dno 25,0 od kołnierza silnika (D6, D17) |
 | `4_przedramie_klapa` | płyta przy łożysku J5 grubsza o 2,6 i kołnierz 45° × 2 (D3) |
 | `1_gora_podstawy_silnik`, `3_ramie_glowne`, `4_przejscie_lokiec`, `4_przedramie_silnik` | otwory M3 silnika NEMA 14 Ø3,40; w dwóch ostatnich otwór na czop silnika Ø22,4 |
@@ -75,7 +76,7 @@ Jedna część ma rowek, druga kieszenie. Promień rowka i kieszeni 2,20 (kulka 
 | uchwyt AB `2_trzymacz_silnika_NEMA17_propozycja` | po próbkach | 9 | PLA | 74,0 × 55,0 × 49,1, ułożenie do ustalenia | jak wyżej |
 | `1_gora_obrotowa`, `2_trzymacz_silnika` | **nie** | — | — | 168,7 × 168,7 × 6,3 i 109,0 × 15,2 × 73,1 | zastępują je płyta i uchwyt AB (D18) |
 | `2_stojak_lewy` | po próbkach | 4, 9 | PLA | 164,8 × 113,9 × 17,7 | — |
-| `2_stojak_prawy_silnik` | po próbkach | 5, 8, 9 | PLA | 164,8 × 113,9 × 17,7 | decyzja D25: słupek łożyska ma zapas ok. 2 |
+| `2_stojak_prawy_silnik` | po próbkach | 5, 8, 9 | PLA | 164,8 × 113,9 × 17,7 | — |
 | `2_laczenie_stojakow` | po próbkach | 8, 9 | PLA | 74,2 × 70,7 × 19,4 | — |
 | `2_zebatka_108` | po próbkach | 1, 3, 8 | PLA | 76,8 × 75,9 × 67,5 | — |
 | `3_ramie_glowne` | po próbkach | 5, 8, 9, 12 | PLA | 192,0 × 68,6 × 33,8 | — |
@@ -272,10 +273,11 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 - Siły w częściach łokcia to szacunek (przegub na dwóch podporach: łożysko 607 i kulki), policzony dla cięższego silnika osi 3 (52 mm, 350 g).
 - `4_przejscie_lokiec` trzyma przedramię na 2 śrubach M2,5×6. Gdyby się poluzowały i cały moment wisiał na nich, zapas spada do 1,6 (130 g z osprzętem: 1,3). **Sprawdzić ich dokręcenie po pierwszym dniu pracy i po tygodniu.**
 - Prawy stojak: siatka niezbieżna, po zagęszczeniu wynik zmienił się o 18% (maksimum w ostrym narożniku okna). W uchwycie, płycie, `3_ramie_klapa` i lewym stojaku najwyżej o 8%.
-- `2_zebatka_108` nie liczono ponownie: przy lżejszych wydrukach miała zapas ponad 50. Zębów nie liczono.
+- `2_zebatka_108`: 0,44 MPa, zapas 57 (100 g). Zębów nie liczono.
 - Próba barku 4 N·m: uchwyt 5,93 MPa (zapas 4,2), płyta 5,55 MPa (4,5).
 - 25 MPa to typowa wartość, nie pomiar naszego filamentu. Przy 18 MPa zapasy spadają o 28%: w `4_przedramie_silnik`, `4_przedramie_klapa`, `3_ramie_glowne` i `3_lokiec_silnik` do 1,9–2,1.
-- Pliki w `docs/mes/` ([rysunki](docs/mes/img), `wyniki.json`, `obciazenia.json`) i liczby w [README uchwytu](cad/propozycja_uchwyt_barku/README.md) są jeszcze dla lżejszych wydruków i 130 g. Odświeżyć je przed kontrolą w Inventorze.
+- Pliki w `docs/mes/` ([rysunki](docs/mes/img), `wyniki.json`, `obciazenia.json`) są od 29.12.2026 dla obecnych 7 części, mas ze slicera i 100 g. Siatka jest tam wszędzie rzadka (1,6–2,4), więc w rogach pokazuje mniej niż tabela: `3_ramie_glowne` 6,2 zamiast 9,0, `4_przedramie_silnik` 8,9 zamiast 9,6, `4_przedramie_klapa` 4,3 zamiast 9,4. **Do oceny zapasu brać tabelę.**
+- `1_gora_obrotowa` nie jest już liczona, bo zastąpiła ją płyta AB (D18). Jej rysunek w `docs/mes/img` jest stary. Liczby w [README uchwytu](cad/propozycja_uchwyt_barku/README.md) są jeszcze dla lżejszych wydruków i 130 g.
 - MES nie obejmuje ruchu, uderzeń, pełzania, temperatury ani ugięcia całego ramienia.
 
 **Kołki i słupki pod łożyska** (gęsta siatka 0,15, siły przy pełnym momencie silników i próbie barku 4 N·m, bez liczenia na klej):
@@ -285,12 +287,13 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 | `1_podstawa_duza`, kołek osi 1 (D24) | 75 | 7,5 | **3,3** | 1,1–1,4 (czop z PLA) |
 | `3_ramie_klapa`, kołek koła pośredniego (D24) | 103 | 4,4 | **5,6** | 0,9 (czop z PLA) |
 | `2_stojak_lewy`, kołek J2 (D2) | 95 | 8,3 | **3,0** | 1,4 (czop z PLA, rzadka siatka) |
-| `2_stojak_prawy_silnik`, słupek tulejki J2 | 80 | 12,5 | **2,0** | bez zmian |
+| `2_stojak_prawy_silnik`, słupek tulejki J2 (D25) | 80 | 11,4 | **2,2** | 2,0 (bez skosu) |
 
 - 103 N na kole pośrednim to oba paski osi 3 z mocniejszym silnikiem łokcia (0,40 N·m, D22). Z obecnym jest 57 N.
 - W samym rogu otworu PLA jest też ściskane: naprężenie zredukowane 9,2 w `1_podstawa_duza` i 9,4 w `2_stojak_lewy` (zapas 2,7). To mała powierzchnia pod kołkiem, wynik przyjęty jako miejscowy docisk.
 - W `2_stojak_lewy` maksimum jest w rogu na dnie otworu i jeszcze rośnie z zagęszczaniem (6,0 → 8,3), więc zapas 3,0 jest na granicy.
-- `2_stojak_prawy_silnik`: 12,5 jest w ostrym rogu u nasady słupka Ø8,44. Model jest uproszczony (śruba, wkładka i tulejka jako jedna bryła z PLA), więc wynik jest niepewny. Skos 45° × 0,7 zmniejsza naprężenie w tym rogu, zostaje wtedy ok. 10 (zapas 2,4) przy wkładce, propozycja D25.
+- `2_stojak_prawy_silnik`: skos 45° × 0,6 zmniejszył naprężenie w rogu u nasady słupka Ø8,44 z 12,5 do 7,9 (zapas 3,2). Najgorsze miejsce jest teraz przy wkładce: 11,1–11,4 zależnie od siatki, zapas 2,2. Model jest uproszczony (śruba, wkładka i tulejka jako jedna bryła z PLA), więc wynik przy wkładce jest niepewny.
+- Luz skosu: 0,41 do części łożyska, która się obraca, i 4,8 do koła `2_zebatka_108`, taki sam przy każdym kącie osi 2, bo skos jest okrągły i leży na tej osi. Przyjęte ostrożnie: obraca się wszystko od Ø9,1 ([NSK](https://www.nsk.com/in-en/engineering/f607zz1mc3-apn.html), wersja z kołnierzem), blaszka równo z czołem. [Dane SKF](https://www.coolenbearings.com/skf/ball-bearings/deep-groove/607-2z) dają Ø11,0 i luz 1,08. Skos 0,7 miałby tylko 0,34, a ma być co najmniej 0,4.
 - Pozostałe słupki (`3_lokiec_silnik`, `4_przedramie_silnik`, `4_przedramie_klapa`) są w tabeli wyżej, już na gęstej siatce. Na słupek w `3_ramie_glowne` działa tylko 24 N.
 
 **Próba obciążenia gotowego ramienia** (przed pierwszą normalną pracą):
@@ -299,11 +302,11 @@ Wymagany zapas to 3, czyli naprężenie najwyżej 8,3 MPa, czytane co najmniej 3
 3. **Osie 2, 3 i 5 zablokować mechanicznie** (np. ściskiem na dużym kole), silniki bez prądu. Same silniki tego nie utrzymają: przy 260 g łokieć potrzebuje ok. 1,4 N·m, a ma ok. 0,85; nadgarstek ok. 0,57 przy limicie 0,4; bark ok. 4,4 (z tabeli „Momenty napędów”, przedłużone liniowo).
 4. Zmierzyć wysokość chwytaka, włożyć **260 g** (2 × 130 g z D12) i zostawić na **10 minut**.
 5. Dobrze, gdy nic nie pęka i nie trzeszczy, po zdjęciu ciężaru chwytak wraca do 1 mm (propozycja), a śruby i wkładki się nie poluzowały.
-6. Obejrzeć zwłaszcza `4_przedramie_silnik` przy osi 5 (rogi szczelin na uszy koła), słupek łożyska i końce żebra w `3_lokiec_silnik`, nasadę występu osi 5 w `4_przedramie_klapa`.
+6. Obejrzeć zwłaszcza `4_przedramie_silnik` przy osi 5 (rogi szczelin na uszy koła), słupek łożyska i końce żebra w `3_lokiec_silnik`, nasadę występu osi 5 w `4_przedramie_klapa`, słupek łożyska w `2_stojak_prawy_silnik`.
 
 **Kontrola w Inventorze Professional** (jeszcze niezrobiona; 9 części: uchwyt i płyta AB, `2_zebatka_108`, oba stojaki, `3_ramie_glowne`, `3_ramie_klapa`, `4_przedramie_silnik`, `4_przedramie_klapa`):
 - STEP importować jako „Convert Model” i nie obracać. Materiał: Isotropic, 2500 MPa, 0,35, 1,24 g/cm³, Yield i Tensile 25 MPa.
-- Siły, momenty, ściany i utwierdzenia są w `docs/mes/obciazenia.json`, w układzie pliku STEP (najpierw odświeżyć plik; `3_lokiec_*`, `4_przejscie_lokiec` i `4_na_wal_silnika` w nim nie ma), a dla uchwytu i płyty AB w [README uchwytu](cad/propozycja_uchwyt_barku/README.md). Wpisywać przez „Use vector components”.
+- Siły, momenty, ściany i utwierdzenia są w `docs/mes/obciazenia.json`, w układzie pliku STEP (`3_lokiec_*`, `4_przejscie_lokiec` i `4_na_wal_silnika` w nim nie ma), a dla uchwytu i płyty AB w [README uchwytu](cad/propozycja_uchwyt_barku/README.md). Wpisywać przez „Use vector components”.
 - Momenty w pliku są w N·m, Inventor chce N·mm (× 1000). Siła dotyczy całej grupy ścian, nie każdej osobno. Siatka: Average 0,05, Minimum 0,2, elementy krzywoliniowe. Po zagęszczeniu wynik ma się zmienić najwyżej o ok. 10%.
 - Sprawdzić reakcję z raportu z polem `reakcja_utwierdzenia` (znak może być odwrotny, moment tylko orientacyjnie). Piki na krawędzi utwierdzenia pominąć. Różnica od naszego MES do ok. 20% jest normalna.
 
@@ -527,7 +530,7 @@ Nowe decyzje: od D26. „Propozycja” czeka na zespół, „wariant” jest tyl
 | D22 | łokieć: mocniejszy silnik osi 3 **albo** ładunek ok. 50 g zamiast 100 g (zapas 1,3 bez osprzętu; z osprzętem taki zapas jest przy ok. 30 g). Kandydat: 14HS20-1504S (0,40 N·m, 1,5 A, długość 52 zamiast 34, 350 g). Mieści się: 0 kolizji w złożeniu, w ruchu najmniej 2,8 do prawego stojaka | przy 100 g łokieć potrzebuje 0,83–0,92 N·m, a ma ok. 0,85; z 14HS20-1504S byłoby ok. 1,9 (ten sam sposób liczenia, 0,85 × 0,40 / 0,18) | propozycja |
 | D23 | mocowanie do bazy: 6 śrub M4 na wylot przez uszy podstawy (4 na R96, 2 z tyłu) do jednej płyty, sklejka 10 albo aluminium 4; płyta leży na obudowie, a 4 pasy 12 × 3 po bokach ściągają ją do ramy środkowej bazy | rama jest sztywna i ma gotowe otwory M3; przy 12 N·m pasy, śruby, płyta i uszy mają zapas ponad 3 (rozdział 5) | uszy i zasada przyjęte 29.12.2026; **przestawienie E-STOP-u: propozycja, czeka na zgodę zespołu**; wymiary płyty i pasów po przymiarce |
 | D24 | stalowe kołki Ø7 h9 zamiast czopów z PLA, w otworach na wylot, z nasadą Ø16: oś 1 (17, w części 11) i koło pośrednie osi 3 w `3_ramie_klapa` (29, w części 23) | czopy z PLA miały zapas 1,1–1,4 i 0,9, z kołkami jest 3,3 i 5,6 (rozdział 5). Otwór z dnem w klapie dawał tylko 2,6 | przyjęta 29.12.2026, w częściach i złożeniach |
-| D25 | `2_stojak_prawy_silnik`: skos 45° × 0,7 u nasady słupka tulejki J2 | ostry róg ma zapas 2,0 przy próbie barku, ze skosem ok. 2,4; wynik niepewny. Miejsca przy obracającym się kole jeszcze nie sprawdzono | propozycja, części nie zmieniono |
+| D25 | `2_stojak_prawy_silnik`: skos 45° × 0,6 u nasady słupka tulejki J2 (`SKOS_SLUPKA_J2`) | zapas przy próbie barku 2,0 → 2,2 (w samym rogu 3,2), wynik niepewny. Planowane 0,7 miałoby do obracającej się części łożyska 0,34, przy 0,6 jest 0,41 (rozdział 5) | przyjęta 29.12.2026, w części i złożeniach |
 
 ## 8. Otwarte sprawy i pomiary
 Główne zadania i kto co decyduje: [PODSUMOWANIE.md](PODSUMOWANIE.md).
@@ -537,7 +540,7 @@ Główne zadania i kto co decyduje: [PODSUMOWANIE.md](PODSUMOWANIE.md).
 | Silnik łokcia nie ma zapasu przy 100 g (D22) | wybrać mocniejszy silnik albo mniejszy ładunek | zakup silnika osi 3 |
 | Mocowanie do bazy (D23): wymiary bazy są ze zdjęć | przymiarka na robocie (rozdział 5), poprawić stałe w `tools/plyta_bazy.py` | cięcie płyty i zakup śrub M3 |
 | E-STOP stoi tam, gdzie ma leżeć płyta (D23) | zgoda zespołu na przestawienie | cięcie płyty |
-| Słupek łożyska J2 w `2_stojak_prawy_silnik` ma zapas ok. 2, wynik niepewny (D25) | zdecydować o skosie | druk `2_stojak_prawy_silnik` |
+| Słupek łożyska J2 w `2_stojak_prawy_silnik` ma ze skosem zapas ok. 2,2, czyli dalej poniżej 3, wynik niepewny (D25) | obejrzeć go po próbie obciążenia (rozdział 5) | nic |
 | Limity osi w URDF nie chronią przed uderzeniem w ramię, bazę i LiDAR | wpisać zakresy z tabeli niżej do programu ruchu | uruchomienie |
 | Silniki w `urdf/arm.xacro` stoją obok miejsca z CAD-u: oś 3 o 40, oś 5 o 28, bark o 11 (ma być 102,2 pod J2) | poprawić razem z masami ze slicera | nic, zmienia tylko rozkład mas |
 | Uchwyt i płyta AB są przyjęte (D18), ale nie ma ich w `cad/step/` i `cad/stl/` | przenieść | druk obu części |

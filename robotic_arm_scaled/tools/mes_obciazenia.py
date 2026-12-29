@@ -6,8 +6,8 @@ Użycie (z katalogu robotic_arm_scaled):
 Katalog 3d_models jest potrzebny tylko po położenia części w złożeniu (jak w fix_print.py).
 
 Przypadek obciążenia (jeden, statyczny): ramię w pełnym wysięgu poziomo (j2 = 10° = dolny limit, przedramię
-i dłoń poziomo, j1 = j4 = j6 = 0), 130 g w chwytaku. Masy i środki mas z URDF (wydruki z pracy Pasia × (27/32)³,
-napędy "small"); masa wydruków członu rozdzielona na części według szacunku masy wydruku (ścianki + 20% wypełnienia).
+i dłoń poziomo, j1 = j4 = j6 = 0), 100 g w chwytaku (RAMIE.md D16), bez łożysk, śrub, pasków i kabli. Masy wydruków
+ze slicera (D21), masy członów z tools/analiza_przewracania.py, z URDF tylko położenia osi.
 Momenty w przegubach 2, 3 i 5 przenoszą paski GT2: siła użyteczna F = M / r koła na osi, naciąg wstępny T0 na cięgno;
 na oś działa F + 2·T0 (cięgno czynne T0 + F, bierne T0: wariant ostrożny).
 
@@ -35,11 +35,9 @@ PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(PKG, 'docs/mes/obciazenia.json')
 S = base.SCALE
 G = 9.81
-LADUNEK = 0.130
+LADUNEK = 0.100              # kg (RAMIE.md D16)
 T0 = 20.0                    # N, naciąg wstępny jednego cięgna paska GT2 6 mm (ZAŁOŻENIE, typowo 10–30 N)
 POZA = {'arm_joint2': 10.0, 'arm_joint3': -10.0}   # stopnie; pozostałe przeguby 0
-SCIANKA = 1.2                # mm, ścianki wydruku do szacunku masy (3 obrysy 0,4)
-WYPELNIENIE = 0.20           # wypełnienie do szacunku masy (jak typowo u Pasia)
 
 # Osie przegubów i kąty rysunku złożenia (z tools/build_arm_meshes.py, oryginał 1:1, mm)
 J2o = np.array([0.0, -0.139, 187.3])
@@ -51,17 +49,25 @@ Q235 = 22.0
 UKLAD_CZLONU = {'arm_link1': (J2o, 0.0), 'arm_link2': (J2o, Q2), 'arm_link3': (J3o, Q23),
                 'arm_link4': (np.array([J5o[0], J3o[1], J3o[2]]), Q23), 'arm_link5': (J5o, Q235)}
 J2, J3, J5 = J2o * S, J3o * S, J5o * S
-# części członów (do podziału masy wydruków) i położenia kół pasowych (złożenie, mm)
+# części członów i położenia kół pasowych (złożenie, mm)
 CZESCI = {
-    'arm_link1': ['1_zebatka_108', '1_gora_obrotowa', '2_trzymacz_silnika', '2_stojak_lewy',
-                  '2_stojak_prawy_silnik', '2_laczenie_stojakow'],
+    'arm_link1': ['2_stojak_lewy', '2_stojak_prawy_silnik'],
     'arm_link2': ['2_zebatka_108', '3_ramie_glowne', '3_ramie_klapa', '3_lokiec_lacznik', '3_lokiec_silnik'],
-    'arm_link4': ['4_na_wal_silnika', '4_przedramie_silnik', '4_przedramie_klapa'],
+    'arm_link4': ['4_przedramie_silnik', '4_przedramie_klapa'],
 }
-SILNIK2_KOLO = np.array([0.0, J2[1], J2[2] - 0.108 * 1000 * S])   # koło 20 z. silnika barku, pod osią J2
+# kg, slicer: 4 obrysy, 40%. Stojaki 5 obrysów, 50%: znana jest tylko suma (+47 g), podzielona proporcjonalnie do masy.
+MASY_WYDRUKOW = {
+    '2_stojak_lewy': 0.1645, '2_stojak_prawy_silnik': 0.1360, '2_zebatka_108': 0.1851, '3_ramie_glowne': 0.1200,
+    '3_ramie_klapa': 0.1176, '3_lokiec_lacznik': 0.0464, '3_lokiec_silnik': 0.0499, '4_przedramie_silnik': 0.0573,
+    '4_przedramie_klapa': 0.0326,
+}
+SILNIK2_KOLO = np.array([0.0, J2[1], J2[2] - fp.UCHWYT_OS_POD_J2[0]])   # koło 20 z. silnika barku, pod osią J2 (D18)
 SILNIK3_OS = np.array([22.4, -29.264, 208.518])    # silnik osi 3 (środek otworu Ø25,31 w 3_ramie_glowne)
 POSREDNI = np.array([10.0, -75.248, 288.166])      # oś koła pośredniego 54/27
 SILNIK5_OS = np.array([-73.7, -83.509, 389.723])   # silnik osi 5 (otwór Ø22,4 w 4_przedramie_silnik)
+SILNIK3 = (0.170, np.array([40.0, -29.263, 208.519]))     # kg, środek masy; obecny silnik (z 14HS20-1504S z D22: 0,350)
+SILNIK5 = (0.120, np.array([-87.260, -83.509, 389.720]))
+KOLO_POSREDNIE_KG = 0.0138
 R108, R54, R27, R20, R16 = (z * 2.0 / (2 * math.pi) for z in (108, 54, 27, 20, 16))   # mm, średnice podziałowe
 LOZ_J2 = (np.array([-30.7, J2[1], J2[2]]), np.array([30.7, J2[1], J2[2]]))   # łożyska 607 w 2_zebatka_108
 # Do własnego MES bęben bez zębów (108 zębów z zaokrągleniami dawało siatkę ponad pamięć): pierścień od tuż pod dnem
@@ -109,15 +115,9 @@ class Kinematyka:
         return from_ros(rp(UKLAD_CZLONU[link][1]) @ self.R[link].T @ np.asarray(v_w, float))
 
     def bryly(self, root):
-        """Masy URDF w poddrzewie root (bez ładunku): lista (nazwa, m, środek masy w świecie)."""
-        out, todo = [], [root]
-        while todo:
-            c = todo.pop()
-            m, com = self.links[c]
-            if m > 0:
-                out.append((c, m, self.P[c] + self.R[c] @ com))
-            todo += [k for k, j in self.joints.items() if j['parent'] == c]
-        return out
+        """Masy z analiza_przewracania.py w poddrzewie root (bez ładunku): lista (człon, m, środek masy w świecie)."""
+        czlony = ap.arm_subtree(self.joints, root)
+        return [(c, m, self.P[c] + self.R[c] @ (np.array(p) / 1000.0)) for c, m, p in ap.MASY if c in czlony]
 
 
 def placement(name):
@@ -151,14 +151,11 @@ def sciany(shape, Rm, t):
     return out
 
 
-def masa_wydruku(shape):
-    gv, gs = GProp_GProps(), GProp_GProps()
-    BRepGProp.VolumeProperties_s(shape, gv)
-    BRepGProp.SurfaceProperties_s(shape, gs)
-    V, A = gv.Mass(), gs.Mass()
-    sc = min(V, A * SCIANKA)
-    c = gv.CentreOfMass()
-    return sc + WYPELNIENIE * (V - sc), V, np.array([c.X(), c.Y(), c.Z()])
+def objetosc(shape):
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, g)
+    c = g.CentreOfMass()
+    return g.Mass(), np.array([c.X(), c.Y(), c.Z()])
 
 
 # --- wybór ścian (współrzędne złożenia) ---
@@ -194,28 +191,22 @@ def main():
     # --- masy części członów 1, 2, 4 ---
     czesc = {}   # nazwa -> dict(m, com_w, link, shape, Rm, t, V)
     for link, names in CZESCI.items():
-        est = {}
         for n in names:
             sh = fp.read_step(os.path.join(PKG, 'cad/step', f'{n}.step'))
             Rm, t = placement(n)
-            me, V, com = masa_wydruku(sh)
-            est[n] = (me, V, com, sh, Rm, t)
-        tot = sum(v[0] for v in est.values())
-        m_link = k.links[link][0]
-        for n, (me, V, com, sh, Rm, t) in est.items():
-            czesc[n] = dict(m=m_link * me / tot, V=V, com_w=k.pkt(Rm @ com + t, link), link=link, shape=sh,
-                            Rm=Rm, t=t)
+            V, com = objetosc(sh)
+            czesc[n] = dict(m=MASY_WYDRUKOW[n], V=V, com_w=k.pkt(Rm @ com + t, link), link=link, shape=sh, Rm=Rm, t=t)
 
     def ciezar(m, p):
         return (m * gw, p)
 
-    # bryły URDF za przegubami (z ładunkiem w TCP)
+    # bryły za przegubami (z ładunkiem w TCP)
     tcp = k.P['arm_tcp']
     za_j5 = [ciezar(m, p) for _, m, p in k.bryly('arm_link5')] + [ciezar(LADUNEK, tcp)]
     za_j3 = [ciezar(m, p) for _, m, p in k.bryly('arm_link3')] + [ciezar(LADUNEK, tcp)]
-    silnik3 = [ciezar(m, p) for c, m, p in k.bryly('arm_link2') if c == 'arm_motor3']
-    silnik5 = [ciezar(m, p) for c, m, p in k.bryly('arm_link4') if c == 'arm_motor5']
-    silnik2 = [ciezar(m, p) for c, m, p in k.bryly('arm_link1') if c == 'arm_motor2']
+    silnik3 = [ciezar(SILNIK3[0], k.pkt(SILNIK3[1], 'arm_link2'))]
+    silnik5 = [ciezar(SILNIK5[0], k.pkt(SILNIK5[1], 'arm_link4'))]
+    kolo_posrednie = [ciezar(KOLO_POSREDNIE_KG, k.pkt(POSREDNI, 'arm_link2'))]
 
     def moment(sily, o):
         return sum((np.cross(p - o, F) for F, p in sily), np.zeros(3))
@@ -275,7 +266,7 @@ def main():
     j2w, a2 = k.pkt(J2, 'arm_link1'), k.wek(os_x_cad, 'arm_link1')
     lok = [ciezar(czesc[n]['m'], czesc[n]['com_w']) for n in ('3_lokiec_lacznik', '3_lokiec_silnik')]
     pol = [ciezar(czesc[n]['m'], czesc[n]['com_w']) for n in ('3_ramie_glowne', '3_ramie_klapa')]
-    D2 = lok + pol + silnik3 + za_j3                   # wszystko, co wisi na bębnie barku
+    D2 = lok + pol + silnik3 + kolo_posrednie + za_j3                   # wszystko, co wisi na bębnie barku
     M2 = a2 @ moment(D2, j2w)
     C2 = -M2 * a2
     m2w = k.pkt(SILNIK2_KOLO, 'arm_link1')
@@ -360,19 +351,8 @@ def main():
             fixed=('spód obu stóp + 2 pionowe otwory Ø3,88', lub(pl([0, 0, 1], [[43.0, 41.3, 31.2], [43.0, -41.6, 31.2]],
                                                                    3.0),
                                                                 cyl(3.88, [[43.0, -47.4, 32.7], [43.0, 47.1, 32.7]]))),
-            loads=[('lozysko', 'łożysko prawe J2: otwór wkładki Ø3,71 + czoło pod tulejką',
-                    lub(cyl(3.71), pl([1, 0, 0], [33.7, J2[1], J2[2]], 1.0)), 'lozR', None)]),
-        '1_gora_obrotowa': dict(
-            opis='płyta obrotowa osi 1: leży na kulkach bieżni, przykręcona 4 śrubami M3 do koła 1_zebatka_108',
-            fixed=('bieżnia kulek (kieszenie i kołnierzyki, spód płyty) + 4 otwory Ø3,88 przy osi', 'bieznia'),
-            loads=[
-                ('stojak_lewy', 'lewy stojak: 2 otwory wkładek Ø4,72', cyl(4.72, [[-43.0, -47.4, 29.1],
-                                                                                   [-43.0, 47.1, 29.1]]), 'stopaL', None),
-                ('stojak_prawy', 'prawy stojak: 2 otwory wkładek Ø4,72', cyl(4.72, [[43.0, -47.4, 29.1],
-                                                                                     [43.0, 47.1, 29.1]]), 'stopaR', None),
-                ('trzymacz', 'uchwyt silnika barku (ciężar silnika + reakcja paska): 2 otwory wkładek Ø4,72',
-                 cyl(4.72, [[25.7, -31.3, 29.1], [25.7, 31.1, 29.1]]), 'trzymacz', None),
-            ]),
+            loads=[('lozysko', 'łożysko prawe J2: otwór wkładki Ø4,00 + czoło pod tulejką',
+                    lub(cyl(fp.WKLADKA_M25_OTWOR), pl([1, 0, 0], [33.7, J2[1], J2[2]], 1.0)), 'lozR', None)]),
         '4_przedramie_silnik': dict(
             opis='połówka przedramienia z silnikiem osi 5: przykręcona 4 śrubami M2,5 do 4_na_wal_silnika',
             fixed=('4 otwory wkładek Ø3,38 w ściance czołowej + ta ścianka',
@@ -396,18 +376,14 @@ def main():
     wynik = dict(poza=POZA, ladunek_kg=LADUNEK, T0_N=T0, M2_Nm=abs(M2), M3_Nm=abs(M3), M5_Nm=abs(M5),
                  F_pasek_N=dict(os2=F2, os3_st2=F3_2, os3_st1=F3_1, os5=F5), czesci={})
     for name, d in defs.items():
-        link = czesc[name]['link'] if name in czesc else None
+        link = czesc[name]['link']
         Rm, t = placement(name)
         sh = fp.read_step(os.path.join(PKG, 'cad/step', f'{name}.step'))
         fs = sciany(sh, Rm, t)
-        link = link or {'2_zebatka_108': 'arm_link2'}[name]
         for f in fs:
             f['c_w'] = k.pkt(f['c_cad'], link)
 
         def wybierz(sel):
-            if sel == 'bieznia':
-                return [f for f in fs if 69.5 < math.hypot(f['c_cad'][0], f['c_cad'][1] + 0.12) < 74.5
-                        and f['c_cad'][2] < 27.6] + [f for f in fs if cyl(3.88)(f)]
             if sel == 'zeby':
                 out = []
                 for f in fs:
@@ -464,17 +440,6 @@ def main():
             elif rodzaj in ('lozL', 'lozR'):
                 Fb, pb = (F_lL, pL) if rodzaj == 'lozL' else (F_lR, pR)
                 F, M = Fb, np.cross(pb - cw, Fb)
-            elif rodzaj in ('stopaL', 'stopaR'):
-                Fb, pb = (F_lL, pL) if rodzaj == 'stopaL' else (F_lR, pR)
-                st = czesc['2_stojak_lewy' if rodzaj == 'stopaL' else '2_stojak_prawy_silnik']
-                W = st['m'] * gw
-                F = Fb + W
-                M = np.cross(pb - cw, Fb) + np.cross(st['com_w'] - cw, W)
-            elif rodzaj == 'trzymacz':
-                tr = czesc['2_trzymacz_silnika']
-                sil = silnik2 + [ciezar(tr['m'], tr['com_w']), (-R2, m2w)]
-                F = suma(sil)
-                M = moment(sil, cw) + tau_m2
             elif rodzaj in ('J5s', 'J5k'):
                 Fb, pb = (F_ls, ps) if rodzaj == 'J5s' else (F_lk, pk)
                 F, M = Fb, np.cross(pb - cw, Fb)

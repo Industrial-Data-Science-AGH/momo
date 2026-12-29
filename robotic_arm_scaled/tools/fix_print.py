@@ -298,6 +298,10 @@ SZCZELINY_OS5_R = (1.2, 0.65)
 SLUPEK_607_D = 12.7         # mm, 3_lokiec_silnik: słupek pod łożysko 607 osi 3 (był Ø8,44 na całej wysokości)
 SLUPEK_607_SZYJKA = 0.5 * base.SCALE   # 0,42 mm: na tylu pod łożyskiem słupek zostaje Ø8,44 i dotyka tylko pierścienia
                             # wewnętrznego (równo z wierzchem żebra)
+SKOS_SLUPKA_J2 = 0.6        # mm, 2_stojak_prawy_silnik: skos 45° u nasady słupka tulejki J2 (RAMIE.md D25). Przy 0,7 do
+                            # blaszki łożyska 607, która się obraca, zostaje 0,34, przy 0,6 zostaje 0,41 (ma być min. 0,4)
+SKOS_SLUPKA_J2_LUZ = 0.4    # mm, najmniejszy luz skosu do obracającej się części łożyska
+LOZYSKO_607_STALE_D = 9.1   # mm, do tej średnicy czoło 607ZZ na pewno się nie obraca (NSK, da max; SKF podaje 11,0)
 ZEBRO_LOKCIA_R = (3.0, 15.0)    # mm, końce żebra tego słupka: przy łuku ścianki i na płaskiej podłodze
 ZEBRO_LOKCIA_SZER = 10.0    # mm, szerokość tego żebra (była 4,22); szersze wystawałoby obok słupka Ø12,7
 ZEBRO_LOKCIA_BOK_R = 1.2    # mm, boczne krawędzie żebra przy podłodze
@@ -2277,6 +2281,35 @@ def slupek_607(shape, name):
                    f'(+{volume(shape) - v0:.0f} mm3)')
 
 
+def skos_slupka_j2(shape, name, c):
+    """2_stojak_prawy_silnik: skos 45° x c w ostrym rogu między słupkiem tulejki J2 (Ø8,44) a ścianką stojaka."""
+    r = 5.0 * base.SCALE
+    st = [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and not is_hole(f)
+          and abs(BRepAdaptor_Surface(f).Cylinder().Radius() - r) < 0.02]
+    if len(st) != 1:
+        raise RuntimeError(f'{name}: {len(st)} słupków fi{2 * r:.2f} zamiast 1')
+    ax = BRepAdaptor_Surface(st[0]).Cylinder().Axis()
+    p, d = ax.Location(), ax.Direction()
+    s = [gp_Vec(p, v).Dot(gp_Vec(d)) for v in vertices(st[0])]
+    s_sc, s_cz = min(s), max(s)                                # ścianka i czoło słupka (opór łożyska)
+    bok = gp_Ax2(p, d).XDirection()
+    if not inside(shape, along(p, d, s_sc - 0.1, bok, r + c)):
+        s_sc, s_cz, d = -s_cz, -s_sc, d.Reversed()
+    wys = s_cz - s_sc
+    if not inside(shape, along(p, d, s_sc - 0.1, bok, r + c)) or c >= wys:
+        raise RuntimeError(f'{name}: skos {c} nie pasuje do słupka o wysokości {wys:.2f}')
+    luz = (LOZYSKO_607_STALE_D / 2 + wys - r - c) / math.sqrt(2)   # od skosu do krawędzi części obrotowej łożyska
+    if luz < SKOS_SLUPKA_J2_LUZ:
+        raise RuntimeError(f'{name}: od skosu {c} do łożyska tylko {luz:.2f}')
+    stozek = BRepPrimAPI_MakeCone(gp_Ax2(along(p, d, s_sc - 0.05), d), r + c + 0.05, r, c + 0.05).Shape()
+    v0 = volume(shape)
+    shape = scal(dodaj(shape, name, [cut(stozek, [walec_osi(p, d, s_sc - 1, s_cz, 3.0)])]))
+    dv, ma = volume(shape) - v0, math.pi * c ** 2 * (r + c / 3)
+    if abs(dv - ma) > 0.02 * ma:
+        raise RuntimeError(f'{name}: skos słupka dodał {dv:.2f} mm3 zamiast {ma:.2f}')
+    return shape, f'skos 45° x {c} u nasady słupka J2 (+{dv:.1f} mm3), luz do łożyska {luz:.2f}'
+
+
 def zebro_lokcia(shape, name, r_scianka, r_podloga, szer, r_bok):
     """3_lokiec_silnik: żebro słupka 607 poszerzone do szer, końce przechodzą łukiem w ściankę (r_scianka) i w podłogę
     (r_podloga), boki w podłogę (r_bok). Boczna stopa kończy się razem z żebrem, więc nie zostaje ostry róg."""
@@ -2553,6 +2586,7 @@ def zadanie8(parts):
     zrob('4_przedramie_klapa', gniazda_m2_klapy)
     for name, ile in GNIAZDA_M2X16.items():
         zrob(name, gniazda_m2x16, ile)
+    zrob('2_stojak_prawy_silnik', skos_slupka_j2, SKOS_SLUPKA_J2)
     zrob('3_lokiec_silnik', slupek_607)
     zrob('3_lokiec_silnik', zebro_lokcia, *ZEBRO_LOKCIA_R, ZEBRO_LOKCIA_SZER, ZEBRO_LOKCIA_BOK_R)
     zrob('3_ramie_glowne', rog_ramienia, ROG_RAMIENIA_R)

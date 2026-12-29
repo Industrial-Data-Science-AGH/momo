@@ -23,7 +23,7 @@ Stan na 29.12.2026. Praca KJ i AB. Szczegóły i powody decyzji są w [RAMIE.md]
 | bezpieczne zakresy osi, wstępne | KJ | [tabela](RAMIE.md#8-otwarte-sprawy-i-pomiary) |
 | lista śrub, łożysk i napędów | KJ | [śruby i łożyska](RAMIE.md#4-śruby-wkładki-łożyska-kulki), [reszta](RAMIE.md#6-zakupy-wymagania-i-ilości) |
 
-Zapas 3 mają prawie wszystkie policzone części. Cztery mają 2,6–2,9 (przyjęte, sprawdzi je [próba obciążenia](RAMIE.md#wytrzymałość-mes)), a słupek łożyska w prawym stojaku ok. 2 (wynik niepewny, D25).
+Zapas 3 mają prawie wszystkie policzone części. Cztery mają 2,6–2,9 (przyjęte, sprawdzi je [próba obciążenia](RAMIE.md#wytrzymałość-mes)), a słupek łożyska w prawym stojaku ze skosem ok. 2,2 (wynik niepewny, D25).
 
 ## 3. Kto co ma zdecydować
 
@@ -31,7 +31,6 @@ Zapas 3 mają prawie wszystkie policzone części. Cztery mają 2,6–2,9 (przyj
 |---|---|---|
 | **E-STOP na bazie** (D23): zgoda na przestawienie go poza płytę | zespół | płyta bazy |
 | **Łokieć** (D22): mocniejszy silnik 14HS20-1504S czy ok. 50 g ładunku zamiast 100 g | zespół | zakup silnika osi 3 |
-| **Prawy stojak** (D25): skos u nasady słupka łożyska | KJ i AB | druk `2_stojak_prawy_silnik` |
 | **Zgoda autora oryginału** na użycie i publikację plików (jego repo nie ma licencji). Ustalić, kto pisze | zespół | publikacja plików |
 | **Model krańcówek** | zespół | uchwyty krańcówek |
 | **ADR o skali 27/32** | zespół, autor do ustalenia | nic |
@@ -43,7 +42,7 @@ Zapas 3 mają prawie wszystkie policzone części. Cztery mają 2,6–2,9 (przyj
 | wydrukować [próbki](RAMIE.md#3-próbki) i sprawdzić luzy | do ustalenia | teraz |
 | [przymiarka na bazie](RAMIE.md#mocowanie-do-bazy-d23): otwory M3, dystanse, nowe miejsce E-STOP-u | do ustalenia | przed cięciem płyty |
 | próba barku na 4 N·m, na niej też pasek 6 mm | KJ i AB razem | gdy przyjdzie silnik |
-| kontrola w Inventorze (0 z 9 części), najpierw odświeżyć `docs/mes/` | do ustalenia | przed drukiem podstawy, uchwytu i płyty AB |
+| kontrola w Inventorze (0 z 9 części) | do ustalenia | przed drukiem podstawy, uchwytu i płyty AB |
 | przenieść uchwyt i płytę AB do `cad/step/` i `cad/stl/` | do ustalenia | przed ich drukiem |
 | przerysować chwytak pod serwa MG92B | do ustalenia | po zmierzeniu serwa |
 | obejrzeć oryginał ([lista](RAMIE.md#8-otwarte-sprawy-i-pomiary)) | do ustalenia | przed drukiem koła pośredniego |
