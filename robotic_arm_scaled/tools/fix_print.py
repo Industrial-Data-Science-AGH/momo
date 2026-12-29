@@ -301,6 +301,19 @@ LBY_OS4_PODCIECIE = 0.35    # mm (wycięte), spód 4_przedramie_silnik nad łbam
 LBY_OS4_R = 25.6            # mm, od osi J4: podcięcie na zewnątrz od tego promienia (łby sięgają od 25,95)
 ROG_RAMIENIA_R = 1.0        # mm, 3_ramie_glowne: szczelina między nadlewem śruby łokcia a łukiem ścianki, u góry
 
+# Zadanie 9. Uszy do przykręcenia ramienia do płyty bazy (tools/plyta_bazy.py): 6 śrub M4 na wylot.
+USZY_R = 96.0               # mm, 1_podstawa_duza: 4 uszy na okręgu tego promienia
+USZY_KATY = (45.0, 135.0, 225.0, 315.0)    # stopnie, pod 45° uszy mieszczą się w obrysie 168,75 x 168,75
+UCHO_GRUB = 8.0             # mm (6: w MES przy krawędzi podkładki naprężenie większe o ok. 1/3)
+UCHO_OTWOR = 4.5            # mm, przelot śruby M4
+UCHO_PODKLADKA = 12.0       # mm, podkładka powiększona M4 (DIN 9021)
+UCHO_POL_SZER = 8.5         # mm, pół szerokości ucha i promień jego końca
+UCHO_BOK_R = 6.0            # mm, łuki w narożnikach ucho / ścianka (w widoku z góry)
+UCHO_GORA_R = 5.0           # mm, zaokrąglenie między wierzchem ucha a ścianką; podkładka zaczyna się 0,6 za nim
+# 1_podstawa_silnik_dol: 2 uszy po bokach, równo z tylną ścianką. Otwór tak samo daleko od ścianki jak w podstawie.
+ZAKLADKA_GRUBIEJ = 2.0      # mm, zakładki M3 do 1_podstawa_duza (było 2,45): w MES przy ściance zapas 1,9 z paskiem osi 1
+ZAKLADKA_GNIAZDO = 6.2      # mm, gniazdo na łeb M3 w pogrubieniu: pod łbem bez zmian, dalej M3x6
+
 # ---------------------------------------------------------------------------
 # UCHWYT BARKU W ZŁOŻENIACH (nie zmienia części w cad/step ani cad/stl; używa tego też zlozenie_zakupy.py)
 # ---------------------------------------------------------------------------
@@ -2543,7 +2556,113 @@ def zadanie8(parts):
     return notes
 
 
-ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6, zadanie7, zadanie8]
+# ---------------------------------------------------------------------------
+# Zadanie 9: uszy do płyty bazy
+# ---------------------------------------------------------------------------
+def graniastoslup(boki, z0, z1):
+    """Graniastosłup z zamkniętego obrysu: lista boków, każdy to 2 punkty (odcinek) albo 3 punkty (łuk przez środkowy)."""
+    w = BRepBuilderAPI_MakeWire()
+    for b in boki:
+        q = [gp_Pnt(x, y, z0) for x, y in b]
+        w.Add(BRepBuilderAPI_MakeEdge((GC_MakeSegment if len(q) == 2 else GC_MakeArcOfCircle)(*q).Value()).Edge())
+    return BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(w.Wire(), True).Face(), gp_Vec(0, 0, z1 - z0)).Shape()
+
+
+def dodaj_uszy(shape, name, uszy, z0):
+    """Dokłada uszy (obrys, bryła zaokrąglenia przy ściance, środek otworu) i wycina przeloty."""
+    if UCHO_PODKLADKA / 2 > UCHO_POL_SZER:
+        raise RuntimeError(f'{name}: podkładka wystaje poza ucho')
+    v0 = volume(shape)
+    narz = [fuse(graniastoslup(obrys, z0, z0 + UCHO_GRUB),
+                 wspolna(graniastoslup(obrys, z0, z0 + UCHO_GRUB + UCHO_GORA_R), luk)) for obrys, luk, _ in uszy]
+    shape = dodaj(shape, name, narz)
+    shape = scal(wytnij(shape, name, [walec_osi(gp_Pnt(x, y, z0), gp_Dir(0, 0, 1), -1, UCHO_GRUB + 1, UCHO_OTWOR / 2)
+                                      for _, _, (x, y) in uszy]))
+    policz(name, otwory_przelotowe(shape, UCHO_OTWOR), len(uszy), 'przeloty uszu')
+    return shape, f'{len(uszy)} uszy {UCHO_GRUB} z otworem fi{UCHO_OTWOR} (+{(volume(shape) - v0) / 1000:.2f} cm3)'
+
+
+def otwory_przelotowe(shape, d):
+    return [f for f in faces(shape) if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and is_hole(f)
+            and abs(2 * BRepAdaptor_Surface(f).Cylinder().Radius() - d) < 0.01]
+
+
+def uszy_podstawy(shape, name):
+    """1_podstawa_duza: 4 uszy na okręgu USZY_R, obrys wydruku bez zmian."""
+    r_sc = max(BRepAdaptor_Surface(f).Cylinder().Radius() for f in faces(shape)
+               if BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and not is_hole(f))      # ścianka zewnętrzna
+    b, r = UCHO_POL_SZER, UCHO_BOK_R
+    vc = b + r
+    uc = math.sqrt((r_sc + r) ** 2 - vc ** 2)                  # środek łuku stycznego do boku ucha i do ścianki
+    ts, k = r_sc / (r_sc + r), r_sc - 2.0                      # k: ucho zaczyna się w ściance (grubość 2,53)
+    du, dv = -uc / (r_sc + r), -vc / (r_sc + r) - 1.0          # dwusieczna łuku: do osi J1 i do boku ucha
+    m = (uc + r * du / math.hypot(du, dv), vc + r * dv / math.hypot(du, dv))
+    gora = [((k, vc * ts), (uc * ts, vc * ts)), ((uc * ts, vc * ts), m, (uc, b)), ((uc, b), (USZY_R, b))]
+    dol = [tuple((u, -v) for u, v in reversed(q)) for q in reversed(gora)]
+    obrys = gora + [((USZY_R, b), (USZY_R + b, 0), (USZY_R, -b))] + dol + [((k, -vc * ts), (k, vc * ts))]
+    g, z = UCHO_GORA_R, UCHO_GRUB
+    luk = cut(ring(r_sc - 1.0, r_sc + g, z - 0.5, z + g),
+              [BRepPrimAPI_MakeTorus(gp_Ax2(gp_Pnt(0, 0, z + g), gp_Dir(0, 0, 1)), r_sc + g, g).Shape()])
+    uszy = []
+    for kat in USZY_KATY:
+        c, s = math.cos(math.radians(kat)), math.sin(math.radians(kat))
+        uszy.append(([tuple((u * c - v * s, u * s + v * c) for u, v in q) for q in obrys], luk, (USZY_R * c, USZY_R * s)))
+    przed = bbox(shape)
+    shape, note = dodaj_uszy(shape, name, uszy, 0.0)
+    if max(abs(p - q) for p, q in zip(przed, bbox(shape))) > 0.01:
+        raise RuntimeError(f'{name}: uszy powiększają obrys wydruku')
+    return shape, note
+
+
+def uszy_silnika(shape, name):
+    """1_podstawa_silnik_dol: 2 uszy po bokach, równo z tylną ścianką, i grubsze zakładki M3."""
+    v = [q for f in faces(shape) for q in vertices(f)]
+    x_sc, y_t, z0 = max(q.X() for q in v), min(q.Y() for q in v), min(q.Z() for q in v)
+    b, r, g = UCHO_POL_SZER, UCHO_BOK_R, UCHO_GORA_R
+    x_o, y_o, y_g, z = x_sc + USZY_R - 100.0 * base.SCALE, y_t + b, y_t + 2 * b, z0 + UCHO_GRUB
+    k = 1 - math.sqrt(0.5)
+    obrys = [((x_sc - 1.5, y_t), (x_o, y_t)), ((x_o, y_t), (x_o + b, y_o), (x_o, y_g)), ((x_o, y_g), (x_sc + r, y_g)),
+             ((x_sc + r, y_g), (x_sc + r * k, y_g + r * k), (x_sc, y_g + r)), ((x_sc, y_g + r), (x_sc - 1.5, y_g + r)),
+             ((x_sc - 1.5, y_g + r), (x_sc - 1.5, y_t))]
+    uszy = []
+    for zn in (1, -1):
+        luk = cut(pudelko(*sorted((zn * (x_sc - 1.0), zn * (x_sc + g))), y_t - 1, y_g + r + 1, z - 0.5, z + g),
+                  [walec_osi(gp_Pnt(zn * (x_sc + g), 0, z + g), gp_Dir(0, 1, 0), y_t - 2, y_g + r + 2, g)])
+        uszy.append(([tuple((zn * x, y) for x, y in q) for q in obrys], luk, (zn * x_o, y_o)))
+    shape, note = dodaj_uszy(shape, name, uszy, z0)
+    # zakładki M3: nakładka na całej wierzchniej ścianie zakładki (razem ze słupkiem przy ściance), z gniazdem na łeb
+    otw = [BRepAdaptor_Surface(f).Cylinder().Axis().Location() for f in otwory_przelotowe(shape, 4.6 * base.SCALE)]
+    policz(name, otw, 2, 'przeloty M3 w zakładkach')
+    narz = []
+    for f in faces(shape):
+        q = vertices(f)
+        for o in otw:
+            if (BRepAdaptor_Surface(f).GetType() == GeomAbs_Plane and max(v.Z() for v in q) - min(v.Z() for v in q) < 1e-4
+                    and min(v.X() for v in q) < o.X() < max(v.X() for v in q)
+                    and abs(max(v.Y() for v in q) - o.Y() - 5.0 * base.SCALE) < 0.05
+                    and min(v.Y() for v in q) < o.Y() - 10 * base.SCALE):
+                x0, x1, y0, y1, z_z = (min(v.X() for v in q), max(v.X() for v in q), min(v.Y() for v in q),
+                                       max(v.Y() for v in q), q[0].Z())
+                narz.append(cut(pudelko(x0, x1, y0, y1, z_z, z_z + ZAKLADKA_GRUBIEJ),
+                                [walec_osi(gp_Pnt(o.X(), o.Y(), z_z), gp_Dir(0, 0, 1), -1, ZAKLADKA_GRUBIEJ + 1,
+                                           ZAKLADKA_GNIAZDO / 2)]))
+    if len(narz) != 2:
+        raise RuntimeError(f'{name}: {len(narz)} zakładek zamiast 2')
+    shape = scal(dodaj(shape, name, narz))
+    return shape, note + f'; zakładki M3 grubsze o {ZAKLADKA_GRUBIEJ}, gniazdo łba fi{ZAKLADKA_GNIAZDO}'
+
+
+def zadanie9(parts):
+    """Uszy do przykręcenia ramienia do płyty bazy."""
+    notes = {}
+    for name, fun in (('1_podstawa_duza', uszy_podstawy), ('1_podstawa_silnik_dol', uszy_silnika)):
+        parts[name], notes[name] = fun(parts[name], name)
+        if not BRepCheck_Analyzer(parts[name]).IsValid():
+            raise RuntimeError(f'{name}: niepoprawna bryła po {fun.__name__}')
+    return notes
+
+
+ZADANIA = [zadanie1, zadanie2, zadanie3, zadanie4, zadanie5, zadanie6, zadanie7, zadanie8, zadanie9]
 
 
 # ---------------------------------------------------------------------------

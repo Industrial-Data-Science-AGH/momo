@@ -4,9 +4,10 @@ Użycie (z katalogu robotic_arm_scaled):
     ../.venv/Scripts/python.exe tools/analiza_przewracania.py
 
 Model:
-- ramię: masy, środki mas i łańcuch przegubów z urdf/generated/robotic_arm_scaled_on_base.urdf
-  (skala 27/32, napędy "small"), ładunek 130 g w punkcie TCP;
-- baza: masa m_b nieznana (wszystko poza ramieniem: korpus, koła, akumulator, LiDAR), środek masy na środku
+- ramię: łańcuch przegubów z urdf/generated/robotic_arm_scaled_on_base.urdf, masy członów z tabeli MASY (wydruki
+  ze slicera, silniki), do tego OSPRZET i ładunek 130 g w punkcie TCP;
+- ramię stoi na płycie (tools/plyta_bazy.py): oś J1 w RAMIE_XY od środka między kołami, spód podstawy na RAMIE_Z;
+- baza: masa MASA_BAZY (wszystko poza ramieniem i płytą, płyta pominięta: tylko pomaga), środek masy na środku
   między kołami, na wysokości H_BAZY nad podłogą;
 - krawędzie przewracania: linie styku kół z podłogą (przód/tył: osie kół, bok: płaszczyzna środka kół);
 - pozy: wszystkie kombinacje j1, j2, j3, j5 w granicach z URDF (siatka), j4 = j6 = 0, chwytak zamknięty;
@@ -28,13 +29,41 @@ PNG = os.path.join(PKG, 'docs/img/przewracanie.png')
 
 G = 9.81
 LADUNEK = 0.130             # kg, w punkcie TCP
-ROZSTAW_OSI = 0.350         # m, oś przednia - oś tylna
-ROZSTAWY_KOL = (0.205, 0.220, 0.235)   # m, środek koła lewego - prawego (22 ± 1,5 cm, ze zdjęcia)
-H_BAZY = 0.085              # m, wysokość środka masy bazy nad podłogą (ZAŁOŻENIE z base.xacro)
+ROZSTAW_OSI = 0.349         # m, oś przednia - oś tylna (pomiar 22.12.2026)
+ROZSTAWY_KOL = (0.218, 0.223, 0.228)   # m, środek koła lewego - prawego: 26,0 - 3,7 = 22,3 cm (pomiar) ± 0,5 cm
+MASA_BAZY = (4.15, 4.65)    # kg, z akumulatorem i LiDAR-em (pomiar)
+H_BAZY = 0.085              # m, wysokość środka masy bazy nad podłogą (ZAŁOŻENIE)
+# Oś J1 ramienia względem środka między kołami (x do przodu, y w lewo) i spód podstawy ramienia nad podłogą.
+RAMIE_XY = (0.030, 0.0)     # m, położenie do tabel i wykresu
+RAMIE_Z = 0.185             # m: góra korpusu 0,175 + płyta 0,010 (do pomiaru: wysokość korytka)
+POLOZENIA = [(x, 0.0) for x in (-0.100, -0.060, -0.030, 0.0, 0.030, 0.060)] + [(0.030, 0.010), (0.030, -0.010)]
+# Masy: człon, kg, środek masy w układzie członu [mm]. Wydruki ze slicera (4 obrysy, 40%), silniki NEMA 14 (łokieć 170 g),
+# silnik barku 0,52 kg (szacunek, do zważenia); położenia z CAD-a. Ramię (arm_link2) z podziałem na części, bo w najgorszej
+# pozie leży nad krawędzią przewracania: jego jedna wspólna masa zawyżałaby zapas o ok. 5%.
+MASY = [
+    ('arm_base_link', 0.4485, (-75.5, 0.0, 26.0)), ('arm_link1', 1.0254, (0.0, -25.9, -90.2)),
+    ('arm_link2', 0.1851, (3.3, 0.0, 0.0)),        # 2_zebatka_108
+    ('arm_link2', 0.1200, (132.4, -20.5, 0.0)),    # 3_ramie_glowne
+    ('arm_link2', 0.1176, (129.3, 20.9, 0.0)),     # 3_ramie_klapa
+    ('arm_link2', 0.0963, (272.3, -0.3, 0.0)),     # 3_lokiec_lacznik i 3_lokiec_silnik
+    ('arm_link2', 0.0138, (150.3, -10.6, 0.0)),    # 3_kolo_posrednie_54_27
+    ('arm_link2', 0.1700, (58.0, -40.0, 0.0)),     # silnik osi 3
+    ('arm_link3', 0.2941, (-19.1, 51.3, 0.0)), ('arm_link4', 0.2215, (84.9, 15.0, 0.0)),
+    ('arm_link5', 0.0396, (24.6, 0.0, -4.8)), ('arm_link6', 0.0422, (46.5, -4.1, 6.0)),
+    ('gripper_left_finger', 0.0101, (34.5, -22.2, 0.0)), ('gripper_right_finger', 0.0101, (33.5, -8.5, 0.0)),
+]
+# Łożyska, koła, śruby, wkładki, paski i kable (szacunek), razem 0,22 kg
+OSPRZET = [
+    ('arm_base_link', 0.0060, (-147.1, 0.0, 16.4)), ('arm_link1', 0.0137, (0.1, 2.0, -125.7)),
+    ('arm_link2', 0.0334, (24.9, -2.2, 0.0)), ('arm_link2', 0.0504, (146.9, -1.8, 0.2)),
+    ('arm_link2', 0.0140, (227.0, 0.0, 0.0)), ('arm_link3', 0.0314, (-13.4, 25.3, 0.0)),
+    ('arm_link4', 0.0491, (77.9, 7.4, 0.0)), ('arm_link5', 0.0154, (0.0, 0.0, 0.0)), ('arm_link6', 0.0080, (20.0, 0.0, 0.0)),
+]
 OPOZNIENIA = (0.0, 0.5, 1.0)
 SF_CEL = 1.5
-# obrys korpusu do odrzucania póz (base.xacro): długość, szerokość, wysokość tyłu i niższego przodu
-KORPUS_L, KORPUS_W, KORPUS_H, PRZOD_H, PRZOD_L = 0.585, 0.260, 0.175, 0.150, 0.170
+# obrys korpusu do odrzucania póz: szerokość, wysokość tyłu i niższego przodu, długość przodu (base.xacro)
+KORPUS_W, KORPUS_H, PRZOD_H, PRZOD_L = 0.260, 0.175, 0.150, 0.170
+TYL, PRZOD = -0.2775, 0.2825   # m, zderzaki od środka między kołami (pomiar: 103 i 108 za osiami kół)
 ODSTEP = 0.02               # m, ramię (grubość ~40 mm) nie może zejść bliżej niż tyle nad korpus / podłogę
 
 
@@ -102,9 +131,7 @@ def fk(joints, chain, q, mount):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    links, joints = parse_urdf(URDF)
-    # układ podłogi: base_footprint (środek bazy na podłodze) -> base_link -> arm_mount
-    mount = joints['base_link']['xyz'] + joints['arm_base_link']['xyz']
+    _, joints = parse_urdf(URDF)
     chain = arm_subtree(joints)
     lim = {joints[c]['name']: joints[c]['limit'] for c in chain if joints[c]['type'] == 'revolute'}
 
@@ -115,33 +142,35 @@ def main():
     g1, g2, g3, g5 = grid('arm_joint1', 15), grid('arm_joint2', 5), grid('arm_joint3', 5), grid('arm_joint5', 15)
     Q = np.array(np.meshgrid(g1, g2, g3, g5, indexing='ij')).reshape(4, -1)
     q = {'arm_joint1': Q[0], 'arm_joint2': Q[1], 'arm_joint3': Q[2], 'arm_joint5': Q[3]}
-    R, P = fk(joints, chain, q, mount)
+    R, P0 = fk(joints, chain, q, np.zeros(3))       # układ podstawy ramienia
 
-    # elementy masowe ramienia
-    mass, com = [], []
-    for c in chain:
-        m, ci = links[c]
-        if m > 0:
-            mass.append(m)
-            com.append(P[c] + np.einsum('nij,j->ni', R[c], ci))
-    mass.append(LADUNEK)
-    com.append(P['arm_tcp'])
-    mass = np.array(mass)
-    com = np.stack(com, 1)                  # (N, elementy, 3)
+    def elementy(R, P, osprzet):
+        """Masy (n,) i ich położenia (N, n, 3): człony, osprzęt, ładunek."""
+        m, c = [], []
+        for tab in (MASY, OSPRZET) if osprzet else (MASY,):
+            for link, mi, ci in tab:
+                m.append(mi)
+                c.append(P[link] + np.einsum('nij,j->ni', R[link], np.array(ci) / 1000))
+        return np.array(m + [LADUNEK]), np.stack(c + [P['arm_tcp']], 1)
+    mass, com0 = elementy(R, P0, True)              # tabele niżej: z osprzętem (gorszy przypadek)
+    mass_bez, com0_bez = elementy(R, P0, False)
     m_arm = mass.sum()
 
-    # odrzucenie póz: punkty wzdłuż osi ramienia nie mogą wejść w korpus ani w podłogę
-    kosci = ['arm_link2', 'arm_link3', 'arm_link4', 'arm_link5', 'arm_link6', 'arm_tcp']
-    ok = np.ones(Q.shape[1], bool)
-    for a, b in zip(kosci[:-1], kosci[1:]):
-        for t in np.linspace(0, 1, 6):
-            p = P[a] * (1 - t) + P[b] * t
-            nad = (np.abs(p[:, 0]) <= KORPUS_L / 2) & (np.abs(p[:, 1]) <= KORPUS_W / 2)
-            gora = np.where(p[:, 0] > KORPUS_L / 2 - PRZOD_L, PRZOD_H, KORPUS_H)
-            zmin = np.where(nad, gora + ODSTEP, ODSTEP)
-            ok &= p[:, 2] >= zmin
-    print(f'Ramię: {m_arm - LADUNEK:.3f} kg + ładunek {LADUNEK:.3f} kg; podstawa ramienia x={mount[0]:.3f} m, '
-          f'z={mount[2]:.3f} m nad podłogą')
+    def pozy_wolne(mount):
+        """Odrzucenie póz: punkty wzdłuż osi ramienia nie mogą wejść w korpus ani w podłogę."""
+        kosci = ['arm_link2', 'arm_link3', 'arm_link4', 'arm_link5', 'arm_link6', 'arm_tcp']
+        ok = np.ones(Q.shape[1], bool)
+        for a, b in zip(kosci[:-1], kosci[1:]):
+            for t in np.linspace(0, 1, 6):
+                p = P0[a] * (1 - t) + P0[b] * t + mount
+                nad = (p[:, 0] >= TYL) & (p[:, 0] <= PRZOD) & (np.abs(p[:, 1]) <= KORPUS_W / 2)
+                gora = np.where(p[:, 0] > PRZOD - PRZOD_L, PRZOD_H, KORPUS_H)
+                ok &= p[:, 2] >= np.where(nad, gora + ODSTEP, ODSTEP)
+        return ok
+    mount = np.array([*RAMIE_XY, RAMIE_Z])
+    com, ok = com0 + mount, pozy_wolne(mount)
+    print(f'Ramię: {m_arm - LADUNEK:.3f} kg z osprzętem + ładunek {LADUNEK:.3f} kg; oś J1 x={mount[0]:.3f} m, '
+          f'y={mount[1]:.3f} m, spód z={mount[2]:.3f} m nad podłogą')
     print(f'Pozy: {Q.shape[1]} w siatce, {ok.sum()} bez kolizji z bazą/podłogą')
 
     # krawędzie: (nazwa, kierunek na zewnątrz n, odległość od środka d)
@@ -149,12 +178,13 @@ def main():
         return [('przód', np.array([1, 0, 0]), ROZSTAW_OSI / 2), ('tył', np.array([-1, 0, 0]), ROZSTAW_OSI / 2),
                 ('bok prawy', np.array([0, -1, 0]), track / 2), ('bok lewy', np.array([0, 1, 0]), track / 2)]
 
-    def momenty(n, d, a, idx=None):
+    def momenty(n, d, a, idx=None, m_=None, c=None):
         """S_arm, O_arm (N·m) dla póz (z ramieniem + ładunkiem)."""
-        c = com if idx is None else com[idx]
+        mass_ = mass if m_ is None else m_
+        c = (com if idx is None else com[idx]) if c is None else c
         r = d - c @ n                       # ramię siły ciężaru względem krawędzi, >0 = po stronie bazy
-        S = (mass * G * np.clip(r, 0, None)).sum(-1)
-        O = (mass * G * np.clip(-r, 0, None)).sum(-1) + (mass * a * c[..., 2]).sum(-1)
+        S = (mass_ * G * np.clip(r, 0, None)).sum(-1)
+        O = (mass_ * G * np.clip(-r, 0, None)).sum(-1) + (mass_ * a * c[..., 2]).sum(-1)
         return S, O
 
     def m_min(S, O, d, a, sf):
@@ -164,6 +194,28 @@ def main():
 
     def sf_of(S, O, d, a, mb):
         return (mb * G * d + S) / (O + mb * a * H_BAZY)
+
+    # położenia ramienia na bazie
+    track = ROZSTAWY_KOL[1]
+    print(f'\n## Zapas w najgorszej pozie dla położeń ramienia (baza {MASA_BAZY[0]} kg, koła {track * 100:.1f} cm)')
+    print('| oś J1 x / y [mm] | osprzęt | przód 0 / 0,5 / 1 m/s² | tył 0 / 0,5 / 1 | prawo 0 / 0,5 / 1 | lewo 0 / 0,5 / 1 | '
+          'zasięg przed zderzak, do tyłu za zderzak [mm] |')
+    print('|---|---|---|---|---|---|---|')
+    zasieg = float(np.max(np.hypot(P0['arm_tcp'][:, 0], P0['arm_tcp'][:, 1])))
+    for x, y in POLOZENIA:
+        mo = np.array([x, y, RAMIE_Z])
+        wolne = np.where(pozy_wolne(mo))[0]
+        for opis, mm, c0 in (('tak', mass, com0), ('nie', mass_bez, com0_bez)):
+            kol = []
+            for _, n, d in krawedzie(track):
+                v = []
+                for a in OPOZNIENIA:
+                    S, O = momenty(n, d, a, m_=mm, c=c0[wolne] + mo)
+                    with np.errstate(divide='ignore'):
+                        v.append(f'{float(np.min(sf_of(S, O, d, a, MASA_BAZY[0]))):.2f}')
+                kol.append(' / '.join(v))
+            print(f'| {x * 1000:.0f} / {y * 1000:.0f} | {opis} | ' + ' | '.join(kol)
+                  + f' | {(x + zasieg - PRZOD) * 1000:.0f}, {(zasieg - x + TYL) * 1000:.0f} |')
 
     wyniki = {}
     stopnie = np.degrees(Q)
@@ -194,8 +246,7 @@ def main():
         qq = {'arm_joint1': np.radians([j1]), 'arm_joint2': np.radians([10.0]), 'arm_joint3': np.radians([-10.0]),
               'arm_joint5': np.zeros(1)}
         Rh, Ph = fk(joints, chain, qq, mount)
-        cc = [Ph[c] + np.einsum('nij,j->ni', Rh[c], links[c][1]) for c in chain if links[c][0] > 0] + [Ph['arm_tcp']]
-        cc = np.stack(cc, 1)[0]
+        cc = elementy(Rh, Ph, True)[1][0]
         r = d - cc @ n
         S = float((mass * G * np.clip(r, 0, None)).sum())
         O = float((mass * G * np.clip(-r, 0, None)).sum())
@@ -205,7 +256,7 @@ def main():
 
     # tabela SF od masy bazy (najgorsza poza dla każdego przypadku)
     masy = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
-    print('\n## SF w najgorszej pozie w zależności od masy bazy (rozstaw kół 22 cm)')
+    print('\n## SF w najgorszej pozie w zależności od masy bazy (rozstaw kół 22,3 cm, z osprzętem)')
     print('| kierunek | opóźnienie | ' + ' | '.join(f'{m:g} kg' for m in masy) + ' |')
     print('|---|---|' + '---|' * len(masy))
     for nazwa in ('przód', 'tył', 'bok prawy', 'bok lewy'):
@@ -264,6 +315,7 @@ def rysuj(wyniki, momenty, sf_of, krawedzie, ok):
         if ponad:
             ax.text(0.98, 0.03, ', '.join(ponad) + ': SF > 4 (poza skalą)', transform=ax.transAxes, ha='right', va='bottom',
                     fontsize=8, color=INK2)
+        ax.axvspan(*MASA_BAZY, color=GRID, lw=0, zorder=0)
         ax.axhline(SF_CEL, color=INK2, lw=1, ls=(0, (4, 3)), zorder=1)
         ax.axhline(1.0, color=INK2, lw=1, zorder=1)
         ax.text(7.95, SF_CEL + 0.05, 'SF = 1,5 (cel)', fontsize=8, color=INK2, ha='right')
@@ -279,8 +331,8 @@ def rysuj(wyniki, momenty, sf_of, krawedzie, ok):
         for s in ('left', 'bottom'):
             ax.spines[s].set_color(GRID)
         ax.tick_params(colors=INK2, labelsize=8)
-    axs[0].set_ylabel('współczynnik bezpieczeństwa SF\n(najgorsza poza, 130 g w chwytaku)', color=INK2, fontsize=9)
-    fig.text(0.01, 0.005, 'Pas wokół linii „bok prawy”: rozstaw kół 20,5–23,5 cm (linia: 22 cm). Bok lewy jest '
+    axs[0].set_ylabel('współczynnik bezpieczeństwa SF\n(najgorsza poza, 130 g w chwytaku, osprzęt)', color=INK2, fontsize=9)
+    fig.text(0.01, 0.005, 'Pas wokół linii „bok prawy”: rozstaw kół 21,8–22,8 cm (linia: 22,3 cm); szary pas: zmierzona masa bazy 4,15–4,65 kg. Bok lewy jest '
              'mniej groźny (j1 tylko do +45°), tylko w tabeli.', fontsize=8, color=INK2)
     fig.tight_layout(rect=(0, 0.04, 0.97, 1))
     os.makedirs(os.path.dirname(PNG), exist_ok=True)
