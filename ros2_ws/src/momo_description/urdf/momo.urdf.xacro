@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+  Cały robot Momo: baza mecanum + LiDAR + ramię + tag <ros2_control>.
+    xacro momo.urdf.xacro hw:=mock|sim|real arm:=true|false
+  hw:=real wymaga arm:=false, dopóki ramię nie ma prawdziwego sterownika.
+-->
+<robot name="momo" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="hw" default="mock"/>
+  <xacro:arg name="arm" default="true"/>
+  <xacro:arg name="mesh_root" default="package://robotic_arm_scaled"/>
+
+  <!-- Tylko hw:=real -->
+  <xacro:arg name="port" default="/dev/ttyUSB0"/>
+  <xacro:arg name="baud" default="115200"/>
+  <xacro:arg name="cmd_timeout" default="0.2"/>          <!-- s; po tym czasie bez komendy MCU zatrzymuje koła -->
+  <xacro:arg name="wheel_directions" default="1 1 1 1"/>  <!-- FL FR RL RR -->
+
+  <!-- Oś ramienia, płyta montażowa i LiDAR: jak w robotic_arm_scaled.urdf.xacro. -->
+  <xacro:arg name="arm_x" default="0.030"/>
+  <xacro:arg name="arm_riser" default="0.005"/>
+  <xacro:arg name="lidar_x" default="0.1925"/>
+  <xacro:arg name="lidar_z" default="0.195"/>
+
+  <xacro:property name="hw" value="$(arg hw)"/>
+  <xacro:if value="${hw not in ('mock', 'sim', 'real')}">
+    ${xacro.fatal('hw must be mock, sim or real, got: ' + hw)}
+  </xacro:if>
+  <xacro:if value="${hw == 'real' and '$(arg arm)'.lower() in ('true', '1')}">
+    ${xacro.fatal('hw:=real supports only the base for now, run with arm:=false')}
+  </xacro:if>
+
+  <material name="arm_green"><color rgba="0.35 0.75 0.20 1"/></material>
+  <material name="arm_black"><color rgba="0.12 0.12 0.13 1"/></material>
+  <material name="motor"><color rgba="0.55 0.57 0.60 1"/></material>
+  <material name="base_black"><color rgba="0.20 0.20 0.22 1"/></material>
+  <material name="wheel_yellow"><color rgba="0.95 0.70 0.05 1"/></material>
+  <material name="lidar_red"><color rgba="0.80 0.15 0.10 1"/></material>
+
+  <xacro:include filename="$(find momo_description)/urdf/base.xacro"/>
+  <xacro:include filename="$(find momo_description)/urdf/ros2_control.xacro"/>
+  <xacro:include filename="$(find robotic_arm_scaled)/urdf/demo/lidar.xacro"/>
+
+  <xacro:momo_base/>
+  <xacro:momo_lidar parent="base_link" x="$(arg lidar_x)" z_plate="${$(arg lidar_z) - wheel_r}" z_deck="${base['front_height'] - wheel_r}"/>
+
+  <xacro:if value="$(arg arm)">
+    <xacro:include filename="$(find robotic_arm_scaled)/urdf/arm.xacro"/>
+    <xacro:scaled_arm parent="base_link" scale="0.84375" drives="small">
+      <origin xyz="$(arg arm_x) 0 ${base['body_height'] + $(arg arm_riser) - wheel_r}"/>
+    </xacro:scaled_arm>
+  </xacro:if>
+
+  <xacro:momo_ros2_control arm="$(arg arm)"/>
+</robot>

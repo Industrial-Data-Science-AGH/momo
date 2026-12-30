@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!-- RPLIDAR serii A2/A3: Ø76 x 41 mm, 190 g (karta Slamtec A2). Wariant do potwierdzenia z naklejki. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="momo_lidar" params="parent x z_plate z_deck">
+    <xacro:property name="scan_h" value="0.031"/>  <!-- ZAŁOŻENIE: wysokość płaszczyzny skanu nad podstawą -->
+    <link name="lidar_mount">
+      <inertial>
+        <mass value="0.06"/>
+        <inertia ixx="4e-5" ixy="0" ixz="0" iyy="4e-5" iyz="0" izz="8e-5"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.002"/>
+        <geometry><box size="0.090 0.120 0.004"/></geometry>
+        <material name="arm_green"/>
+      </visual>
+      <xacro:macro name="lidar_post" params="sx sy">
+        <visual>
+          <origin xyz="${sx*0.038} ${sy*0.052} ${-(z_plate - z_deck)/2}"/>
+          <geometry><cylinder radius="0.005" length="${z_plate - z_deck}"/></geometry>
+          <material name="motor"/>
+        </visual>
+      </xacro:macro>
+      <xacro:lidar_post sx="1" sy="1"/>
+      <xacro:lidar_post sx="1" sy="-1"/>
+      <xacro:lidar_post sx="-1" sy="1"/>
+      <xacro:lidar_post sx="-1" sy="-1"/>
+      <collision>
+        <origin xyz="0 0 ${-(z_plate - z_deck)/2}"/>
+        <geometry><box size="0.090 0.120 ${z_plate - z_deck}"/></geometry>
+      </collision>
+    </link>
+    <joint name="lidar_mount_fixed" type="fixed">
+      <parent link="${parent}"/>
+      <child link="lidar_mount"/>
+      <origin xyz="${x} 0 ${z_plate}"/>
+    </joint>
+    <link name="lidar_link">
+      <inertial>
+        <origin xyz="0 0 ${0.0205 - scan_h}"/>
+        <mass value="0.190"/>
+        <inertia ixx="9.5e-5" ixy="0" ixz="0" iyy="9.5e-5" iyz="0" izz="1.37e-4"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 ${0.0205 - scan_h}"/>
+        <geometry><cylinder radius="0.038" length="0.041"/></geometry>
+        <material name="lidar_red"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${0.0205 - scan_h}"/>
+        <geometry><cylinder radius="0.038" length="0.041"/></geometry>
+      </collision>
+    </link>
+    <joint name="lidar_fixed" type="fixed">
+      <parent link="lidar_mount"/>
+      <child link="lidar_link"/>
+      <origin xyz="0 0 ${scan_h}"/>
+    </joint>
+  </xacro:macro>
+</robot>

@@ -31,3 +31,17 @@ jobs:
         run: docker compose run --rm dev uv run --locked pytest
       - name: ROS 2 works in the uv environment
         run: docker compose run --rm dev uv run --locked python -c "import rclpy, nav_msgs.msg; rclpy.init()"
+
+  ros:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build the images
+        run: |
+          docker build -t momo-marcel:jazzy .
+          docker compose -f docker/compose.yaml build build-test
+      - name: Build and test the ROS 2 packages
+        run: |
+          # The container writes to the checkout, so it must run as its owner.
+          export MOMO_UID="$(id -u)" MOMO_GID="$(id -g)"
+          docker compose -f docker/compose.yaml run --rm build-test

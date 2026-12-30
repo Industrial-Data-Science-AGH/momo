@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<!--
+  Baza mecanum z brył, wymiary z config/base.yaml.
+  base_link leży pośrodku między osiami kół, na wysokości osi. Jest to też środek obrotu,
+  którego używa mecanum_drive_controller. Dodatnia prędkość koła = jazda w +X.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="base" value="${xacro.load_yaml('$(find momo_description)/config/base.yaml')}"/>
+  <xacro:property name="wheel_r" value="${base['wheel_radius']}"/>
+
+  <xacro:macro name="base_box" params="tag x z_low z_high length width">
+    <xacro:element xacro:name="${tag}">
+      <origin xyz="${x} 0 ${(z_low + z_high)/2 - wheel_r}"/>
+      <geometry><box size="${length} ${width} ${z_high - z_low}"/></geometry>
+      <xacro:if value="${tag == 'visual'}"><material name="base_black"/></xacro:if>
+    </xacro:element>
+  </xacro:macro>
+
+  <xacro:macro name="base_body_shapes" params="tag x_rear x_front">
+    <xacro:property name="x_step" value="${x_front - base['front_length']}"/>
+    <!-- Dół mieści się między kołami, góra ma pełną szerokość. -->
+    <xacro:base_box tag="${tag}" x="${(x_front + x_rear)/2}" length="${x_front - x_rear}"
+        width="${base['track'] - base['wheel_width'] - 0.01}" z_low="${base['clearance']}" z_high="${base['deck_z']}"/>
+    <xacro:base_box tag="${tag}" x="${(x_step + x_rear)/2}" length="${x_step - x_rear}"
+        width="${base['body_width']}" z_low="${base['deck_z']}" z_high="${base['body_height']}"/>
+    <xacro:base_box tag="${tag}" x="${(x_front + x_step)/2}" length="${base['front_length']}"
+        width="${base['body_width']}" z_low="${base['deck_z']}" z_high="${base['front_height']}"/>
+  </xacro:macro>
+
+  <xacro:macro name="base_wheel" params="name sx sy">
+    <xacro:property name="m" value="${base['wheel_mass']}"/>
+    <xacro:property name="w" value="${base['wheel_width']}"/>
+    <link name="${name}_wheel">
+      <inertial>
+        <mass value="${m}"/>
+        <inertia ixx="${m*(3*wheel_r**2 + w**2)/12}" ixy="0" ixz="0" iyy="${m*wheel_r**2/2}" iyz="0" izz="${m*(3*wheel_r**2 + w**2)/12}"/>
+      </inertial>
+      <visual>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${w}"/></geometry>
+        <material name="wheel_yellow"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${w}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel"/>
+      <origin xyz="${sx*base['wheelbase']/2} ${sy*base['track']/2} 0"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="${base['wheel_max_effort']}" velocity="${base['wheel_max_velocity']}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="momo_base">
+    <xacro:property name="x_rear" value="${-base['wheelbase']/2 - base['rear_overhang']}"/>
+    <xacro:property name="x_front" value="${base['wheelbase']/2 + base['front_overhang']}"/>
+    <xacro:property name="body_l" value="${x_front - x_rear}"/>
+    <xacro:property name="body_m" value="${base['total_mass'] - 4*base['wheel_mass']}"/>
+    <xacro:property name="body_h" value="${base['body_height'] - base['clearance']}"/>
+    <link name="base_footprint"/>
+    <joint name="base_footprint_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="base_link"/>
+      <origin xyz="0 0 ${wheel_r}"/>
+    </joint>
+    <link name="base_link">
+      <!-- ZAŁOŻENIE: masa rozłożona jak w jednorodnej skrzynce, środek ciężkości na wysokości deck_z. -->
+      <inertial>
+        <origin xyz="${(x_front + x_rear)/2} 0 ${base['deck_z'] - wheel_r}"/>
+        <mass value="${body_m}"/>
+        <inertia ixx="${body_m*(base['body_width']**2 + body_h**2)/12}" ixy="0" ixz="0" iyy="${body_m*(body_l**2 + body_h**2)/12}" iyz="0" izz="${body_m*(body_l**2 + base['body_width']**2)/12}"/>
+      </inertial>
+      <xacro:base_body_shapes tag="visual" x_rear="${x_rear}" x_front="${x_front}"/>
+      <xacro:base_body_shapes tag="collision" x_rear="${x_rear}" x_front="${x_front}"/>
+    </link>
+    <xacro:base_wheel name="front_left" sx="1" sy="1"/>
+    <xacro:base_wheel name="front_right" sx="1" sy="-1"/>
+    <xacro:base_wheel name="rear_left" sx="-1" sy="1"/>
+    <xacro:base_wheel name="rear_right" sx="-1" sy="-1"/>
+  </xacro:macro>
+</robot>

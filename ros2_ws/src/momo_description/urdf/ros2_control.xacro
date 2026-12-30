@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!--
+  Tag <ros2_control>. Przeguby są takie same dla każdego hw, zmienia się tylko plugin:
+    mock  mock_components/GenericSystem (prędkość kół jest całkowana do pozycji)
+    sim   mujoco_ros2_control/MujocoSystemInterface (scenę i headless podaje momo_sim jako parametry ROS)
+    real  momo_hardware/MomoBaseSystem, tylko baza (firmware ramienia nie ma jeszcze ciągłego sterowania)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="wheel_interfaces" params="name direction">
+    <joint name="${name}_wheel_joint">
+      <xacro:if value="${hw == 'real'}">
+        <!-- 1 albo -1: czy dodatnia prędkość z MCU to jazda w +X. -->
+        <param name="direction">${direction}</param>
+      </xacro:if>
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="position_interfaces" params="name initial">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="momo_ros2_control" params="arm">
+    <ros2_control name="momo_${hw}" type="system">
+      <hardware>
+        <xacro:if value="${hw == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="calculate_dynamics">true</param>
+        </xacro:if>
+        <xacro:if value="${hw == 'sim'}">
+          <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+        </xacro:if>
+        <xacro:if value="${hw == 'real'}">
+          <plugin>momo_hardware/MomoBaseSystem</plugin>
+          <param name="port">$(arg port)</param>
+          <param name="baud">$(arg baud)</param>
+          <param name="cmd_timeout">$(arg cmd_timeout)</param>
+        </xacro:if>
+      </hardware>
+      <xacro:property name="directions" value="${'$(arg wheel_directions)'.split()}"/>
+      <xacro:wheel_interfaces name="front_left" direction="${directions[0]}"/>
+      <xacro:wheel_interfaces name="front_right" direction="${directions[1]}"/>
+      <xacro:wheel_interfaces name="rear_left" direction="${directions[2]}"/>
+      <xacro:wheel_interfaces name="rear_right" direction="${directions[3]}"/>
+      <xacro:if value="${arm}">
+        <!-- Poza startowa jak w sim/ (Konrad). Zera nie wolno: arm_joint2 ma dolny limit 10 stopni. -->
+        <xacro:position_interfaces name="arm_joint1" initial="0.0"/>
+        <xacro:position_interfaces name="arm_joint2" initial="1.2"/>
+        <xacro:position_interfaces name="arm_joint3" initial="-1.5"/>
+        <xacro:position_interfaces name="arm_joint4" initial="0.0"/>
+        <xacro:position_interfaces name="arm_joint5" initial="-0.8"/>
+        <xacro:position_interfaces name="arm_joint6" initial="0.0"/>
+        <xacro:position_interfaces name="gripper_joint" initial="0.4"/>
+      </xacro:if>
+    </ros2_control>
+  </xacro:macro>
+</robot>
