@@ -4,7 +4,7 @@ Stan na 24.12.2026, po spotkaniu z 23.12. Jedna strona: gdzie jesteśmy, kto co 
 
 ## Gdzie jesteśmy
 
-- **Symulacja działa.** ACT po 50 demonstracjach: 20/20 prób, kostka startuje z pola 7 × 7 cm.
+- **Symulacja działa.** ACT po 50 demonstracjach: 20/20 prób, ale na ramieniu SO-101. Na naszym ramieniu 27/32 trening trzeba powtórzyć.
 - **Sprzętu jeszcze nie ma.** Ramię to CAD i obliczenia, nic nie jest wydrukowane ani kupione.
 - **Baza stoi w D2, ale nikt jej nie uruchomił.** Nie znamy stanu baterii, Jetson się nie znalazł.
 - **Kod dla robota (`ros2_ws/`, `firmware/`) działa tylko w symulacji i na atrapie.**
@@ -15,7 +15,7 @@ Stan na 24.12.2026, po spotkaniu z 23.12. Jedna strona: gdzie jesteśmy, kto co 
 |---|---|---|
 | **Ramię** (Adam, Kacper) | dobrać konkretne części, znaleźć sklepy i ceny | wydruk próbek, mocowanie ramienia do bazy |
 | **Embedded** (Oskar, Marcel B.) | Oskar: sprawdzić listę części i wysłać PDF, w miarę możliwości wypróbować micro-ROS | test bazy: zwarcia, jedno serwo, bateria |
-| **Policy** (Konrad, Patryk) | Konrad: doczytać papery | ACT na 10, 25 i 50 demonstracjach w symulacji |
+| **Policy** (Konrad, Patryk) | Konrad: powtórzyć trening ACT na ramieniu 27/32, doczytać papery | ACT na 10, 25 i 50 demonstracjach w symulacji |
 | **Infrastruktura** (Kuba, Marcel D.) | Marcel D.: podział linterów (#10); Kuba: `.gitignore` i CI dla ROS-a (#9) | – |
 | **Patryk** | przejrzeć PDF Oskara, porównać obie wersje Dockera | wniosek o grant |
 
