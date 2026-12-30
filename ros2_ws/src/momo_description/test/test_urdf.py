@@ -99,7 +99,3 @@ def test_initial_pose_within_limits():
     for name in ARM:
         initial = float(joints[name].findtext('state_interface/param'))
         assert float(limits[name].get('lower')) <= initial <= float(limits[name].get('upper'))
-
-
-def test_broken_on_purpose():
-    assert False
