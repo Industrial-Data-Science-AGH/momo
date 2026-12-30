@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 // The PC side of docs/base_protocol.md: encodes commands, decodes state. No ROS here.
 
 #ifndef MOMO_HARDWARE__PROTOCOL_HPP_

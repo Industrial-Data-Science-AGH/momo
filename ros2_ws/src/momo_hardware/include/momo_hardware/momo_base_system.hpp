@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 // ros2_control plugin of the Momo mecanum base (hw:=real).
 
 #ifndef MOMO_HARDWARE__MOMO_BASE_SYSTEM_HPP_

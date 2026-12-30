@@ -63,7 +63,7 @@ def launch_setup(context):
     for source, target in BASE_REMAPPINGS.items():
         base_ros_args += ['--controller-ros-args', f'-r {source}:={target}']
     if hw == 'real':
-        # One number for the whole chain: also silence on /cmd_vel stops the base after cmd_timeout.
+        # One number for the whole chain: silence on /cmd_vel stops the base after cmd_timeout too.
         timeout = float(LaunchConfiguration('cmd_timeout').perform(context))
         # With '=', otherwise the spawner takes -p for its own option.
         base_ros_args += [f'--controller-ros-args=-p reference_timeout:={timeout}']

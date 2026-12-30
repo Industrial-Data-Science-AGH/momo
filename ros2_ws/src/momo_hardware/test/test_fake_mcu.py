@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-import fake_mcu  # noqa: E402
+import fake_mcu  # noqa: E402, I100
 
 DT = fake_mcu.DT
 

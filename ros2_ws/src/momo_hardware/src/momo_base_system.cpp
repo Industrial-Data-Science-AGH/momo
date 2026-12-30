@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 #include "momo_hardware/momo_base_system.hpp"
 
 #include <algorithm>

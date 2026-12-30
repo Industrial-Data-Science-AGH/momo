@@ -1,3 +1,5 @@
+// Copyright 2026 Industrial Data Science AGH
+
 #include "momo_hardware/serial_port.hpp"
 
 #include <fcntl.h>

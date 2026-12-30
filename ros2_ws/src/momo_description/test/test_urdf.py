@@ -31,7 +31,8 @@ def test_joints_and_interfaces(hw, arm):
     for name, joint in joints.items():
         command = 'velocity' if name in WHEELS else 'position'
         assert [c.get('name') for c in joint.findall('command_interface')] == [command]
-        assert [s.get('name') for s in joint.findall('state_interface')] == ['position', 'velocity']
+        states = [s.get('name') for s in joint.findall('state_interface')]
+        assert states == ['position', 'velocity']
 
 
 @pytest.mark.parametrize('hw,plugin', [
