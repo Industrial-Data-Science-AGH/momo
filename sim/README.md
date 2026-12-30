@@ -14,6 +14,9 @@ Prosty pipeline symulacyjny dla zadania *pick-and-place* (przeniesienie czerwone
 
 ## Wyniki ewaluacji (`20` epizodów, `--seed 1000`)
 
+> **Te wyniki są dla ramienia SO-101 (model `robotstudio_so101`), a nie dla naszego ramienia 27/32.**
+> Kod w tym katalogu używa już ramienia 27/32. Trening i ewaluację na nim trzeba powtórzyć ([#16](https://github.com/Industrial-Data-Science-AGH/momo/issues/16)).
+
 | Konfiguracja | Success | Lifted | XY err (mean) | XY err (median) | `infer_avg` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `005000` (bez TE) | 4/20 (20.0%) | 18/20 (90%) | 0.078 m | 0.078 m | 4.0 ms |

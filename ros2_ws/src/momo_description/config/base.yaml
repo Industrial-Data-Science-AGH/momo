@@ -6,7 +6,7 @@
 wheelbase: 0.349            # przód–tył, między środkami kół
 # 26,0 cm z pomiaru to odległość między ZEWNĘTRZNYMI krawędziami kół, więc między środkami jest
 # 26,0 - 3,7 = 22,3 cm. Zgadza się z szerokością całego robota (25,5-26 cm) i ze zdjęciem od spodu.
-# Do potwierdzenia miarką: zewnętrzna krawędź lewego koła - zewnętrzna krawędź prawego.
+# Potwierdził Oskar (Discord, 24.12.2026).
 track: 0.223                # lewe–prawe, między środkami kół
 wheel_radius: 0.0385        # średnica 0.077
 wheel_width: 0.037
